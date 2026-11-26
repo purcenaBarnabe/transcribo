@@ -1,4 +1,4 @@
-# Transcribo
+# _Transcribo_
 
 Transcribo turns audio and video, including court hearings, into editable transcripts in English and Brazilian Portuguese. It runs in the browser and labels speaker turns without an account.
 
@@ -7,8 +7,8 @@ Transcribo turns audio and video, including court hearings, into editable transc
 The interface opens in Brazilian Portuguese by default. Use **English** in the header to switch languages.
 
 1. Choose or drop a recording, then select the spoken language or leave it on automatic detection.
-2. Click **Transcrever** (**Transcribe**). On first use, confirm the model download. The browser keeps the models for later visits.
-3. Read, copy, or download the full timestamped text. Open **Revisar por fala** (**Review speaker turns**) to play from a timestamp or edit the text and speaker labels. Check suggested names and roles against the recording. Turn on **Conferir com um segundo modelo** (**Check with a second model**) in **Opções** (**Options**) to see alternate wording.
+2. Click **Transcribe**. On first use, confirm the model download. The browser keeps the models for later visits.
+3. Read, copy, or download the full timestamped text. Open **Review speaker turns** to play from a timestamp or edit the text and speaker labels. Check suggested names and roles against the recording. Turn on **Check with a second model** in **Options** to see alternate wording.
 
 The app accepts recordings up to 512 MB and two hours, subject to device memory and the browser’s codec support. Try a current desktop browser for longer recordings. Speaker labels and overlapping speech are estimates you can review in the editor.
 
