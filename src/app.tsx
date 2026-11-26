@@ -133,23 +133,32 @@ export function App() {
 
   return (
     <div className="shell">
-      <header>
-        <div className="utility-bar">
-          <div className="frame utility-content">
-            <a href="#content">{copy.skip}</a>
-            <div
-              className="locale-control"
-              role="group"
-              aria-label={copy.interfaceLanguage}
-            >
-              <Globe size={16} aria-hidden="true" />
+      <a className="skip-link" href="#content">
+        {copy.skip}
+      </a>
+      <header className="masthead">
+        <div className="frame masthead-content">
+          <div className="wordmark">
+            <span className="brand-mark">
+              <FileText size={25} aria-hidden="true" />
+            </span>
+            Transcribo
+          </div>
+          <div
+            className="locale-control"
+            role="group"
+            aria-label={copy.interfaceLanguage}
+          >
+            <Globe size={17} aria-hidden="true" />
+            <div className="locale-options">
               <button
                 type="button"
                 lang="pt-BR"
+                aria-label="Português (Brasil)"
                 aria-pressed={locale === "pt"}
                 onClick={() => changeLocale("pt")}
               >
-                Português (Brasil)
+                Português
               </button>
               <button
                 type="button"
@@ -160,14 +169,6 @@ export function App() {
                 English
               </button>
             </div>
-          </div>
-        </div>
-        <div className="masthead">
-          <div className="frame wordmark">
-            <span className="brand-mark">
-              <FileText size={25} aria-hidden="true" />
-            </span>
-            Transcribo
           </div>
         </div>
       </header>
@@ -404,7 +405,9 @@ export function App() {
       </main>
       <footer className="site-footer">
         <div className="frame footer-content">
-          <span>{copy.independent}</span>
+          <a href="https://purcena.com" target="_blank" rel="noreferrer">
+            {copy.creator} <span aria-hidden="true">🛰</span>
+          </a>
           <a
             className="source-link"
             href="https://github.com/purcenaBarnabe/transcribo"

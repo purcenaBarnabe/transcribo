@@ -6,7 +6,7 @@ const en = {
     "Transcribe hearings, statements, and other audio or video recordings with speaker separation.",
   skip: "Skip to content",
   interfaceLanguage: "Interface language",
-  independent: "Independent open-source project",
+  creator: "Made by Purcena",
   guide: "Instructions",
   guideSteps: [
     "Select a recording up to two hours long.",
@@ -86,7 +86,7 @@ const pt: Copy = {
     "Transcreva audiências, depoimentos e outras gravações de áudio ou vídeo com separação por locutor.",
   skip: "Ir para o conteúdo",
   interfaceLanguage: "Idioma da interface",
-  independent: "Projeto independente de código aberto",
+  creator: "Feito Por Purcena",
   guide: "Orientações",
   guideSteps: [
     "Selecione uma gravação de até duas horas.",

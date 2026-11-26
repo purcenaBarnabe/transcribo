@@ -69,50 +69,16 @@ a {
   margin-inline: auto;
 }
 
-.utility-bar {
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset: 12px auto auto 12px;
+  padding: 6px 12px;
   background: var(--surface);
 }
 
-.utility-content,
-.footer-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  min-height: 42px;
-  font-size: 0.875rem;
-}
-
-.locale-control {
-  display: flex;
-  align-items: center;
-  color: var(--navy);
-  gap: 10px;
-}
-
-.locale-control button {
-  background: transparent;
-  border: 0;
-  min-height: 32px;
-  padding: 3px 0;
-  color: var(--blue);
-  text-underline-offset: 0.16em;
-  white-space: nowrap;
-}
-
-.locale-control button + button {
-  padding-left: 10px;
-  border-left: 1px solid var(--line);
-}
-
-.locale-control button:hover {
-  text-decoration: underline;
-}
-
-.locale-control button[aria-pressed="true"] {
-  color: var(--navy);
-  font-weight: 700;
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
 }
 
 .masthead {
@@ -121,8 +87,58 @@ a {
   color: var(--surface);
 }
 
-.wordmark {
+.masthead-content {
+  display: flex;
   min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding-block: 10px;
+}
+
+.locale-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.locale-options {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: #11283d;
+  border: 1px solid #8398ad;
+  border-radius: var(--radius);
+}
+
+.locale-control button {
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  min-height: 36px;
+  padding-inline: 11px;
+  color: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.locale-control button:hover {
+  background: #294966;
+}
+
+.locale-control button:focus-visible {
+  outline-color: var(--gold);
+  outline-offset: 1px;
+}
+
+.locale-control button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.wordmark {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -507,7 +523,13 @@ progress {
 }
 
 .footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
   min-height: 56px;
+  font-size: 0.875rem;
 }
 
 .source-link {
@@ -711,20 +733,22 @@ progress {
     width: calc(100% - 24px);
   }
 
-  .utility-content {
-    column-gap: 8px;
+  .wordmark {
+    gap: 8px;
+    font-size: 1.5rem;
   }
 
-  .locale-control {
-    gap: 7px;
-  }
-
-  .locale-control button + button {
-    padding-left: 7px;
+  .brand-mark {
+    width: 36px;
+    height: 36px;
   }
 
   .locale-control svg {
     display: none;
+  }
+
+  .locale-control button {
+    padding-inline: 7px;
   }
 
   main.frame {
