@@ -4,15 +4,70 @@ Transcribo turns audio and video, including court hearings, into editable transc
 
 ## Using the app
 
+The interface opens in Brazilian Portuguese by default. Use **English** in the header to switch languages.
+
 1. Choose or drop a recording, then select the spoken language or leave it on automatic detection.
-2. Click **Transcribe**. On first use, confirm the model download. The browser keeps the models for later visits.
-3. Play from a timestamp, correct the wording or speaker labels, and copy or export the transcript as a text file. Turn on **Check with a second model** in **Options** to see alternate wording.
+2. Click **Transcrever** (**Transcribe**). On first use, confirm the model download. The browser keeps the models for later visits.
+3. Play from a timestamp, correct the wording or speaker labels, and copy or export the transcript as a text file. Turn on **Conferir com um segundo modelo** (**Check with a second model**) in **Opções** (**Options**) to see alternate wording.
 
 The app accepts recordings up to 512 MB and two hours, subject to device memory and the browser’s codec support. Try a current desktop browser for longer recordings. Speaker labels and overlapping speech are estimates you can review in the editor.
 
-## Privacy and models
+## How transcription works
 
-The browser decodes the recording, runs inference, and prepares the export locally. The site downloads public model assets from Hugging Face and may fetch a pinned ONNX runtime binary from jsDelivr. Recordings and transcripts are processed in memory. Exports are saved when you choose to download them.
+The browser runs every transcription step on your device. Dashed arrows trace public assets from the servers to the browser. Solid arrows follow the recording and transcript through the app.
+
+```mermaid
+---
+config:
+  theme: neutral
+  fontFamily: Arial, sans-serif
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: 15px
+  flowchart:
+    nodeSpacing: 22
+    rankSpacing: 28
+    wrappingWidth: 260
+---
+flowchart TB
+    accTitle: Transcribo transcription and data flow
+    accDescr: Public servers supply the app, model files, and browser runtimes. On your device, the browser reads the recording, transcribes it, detects speakers, optionally checks wording, and opens the transcript for review and export.
+
+    subgraph Servers["Public asset servers"]
+        direction LR
+        Pages["Cloudflare Pages<br/>App and browser runtimes"]
+        Hub["Hugging Face<br/>Models and support files"]
+        CDN["jsDelivr<br/>ONNX runtime when needed"]
+    end
+
+    subgraph Device["Your device"]
+        direction TB
+        Cache[("Browser storage<br/>App, runtimes, models and language preference")]
+        subgraph Session["Open tab · processed in memory"]
+            direction LR
+            File["Read audio or video<br/>Web Audio API"] --> Worker["Transcription worker<br/>Whisper · timestamped words<br/>Pyannote + ERes2Net · speaker turns<br/>Parakeet · optional wording check"]
+            Worker --> Review["Review transcript<br/>Replay and edit speaker turns"]
+        end
+        Cache -.-> Session
+        Session -->|On request| Export["TXT file or clipboard"]
+    end
+
+    Servers -. Public downloads .-> Device
+
+    classDef server fill:#f6eddc,stroke:#9b783a,color:#3b2a0f
+    classDef local fill:#e5eff8,stroke:#7294b3,color:#18334d
+    classDef final fill:#18334d,stroke:#18334d,color:#ffffff
+    class Pages,Hub,CDN server
+    class Cache,File,Worker local
+    class Review,Export final
+    style Servers fill:#fffbf2,stroke:#b79b64,color:#3b2a0f
+    style Device fill:#f5f8fc,stroke:#7294b3,color:#18334d
+    style Session fill:#ffffff,stroke:#8ca8bf,color:#18334d
+```
+
+- **In memory.** The recording, decoded audio, and transcript edits stay in the browser session. Reloading or closing the tab discards the session. The original file and any downloaded TXT remain on your device.
+- **In browser storage.** The browser can reuse app files, model files, runtimes, and your language preference on later visits.
+- **On servers.** Cloudflare Pages hosts the app and its bundled runtimes. Hugging Face hosts the public model files, and jsDelivr supplies a pinned ONNX runtime when required. Those hosts receive requests for public assets.
 
 First setup downloads about 805 MB of model weights. The optional second pass adds about 409 MB. Browser storage is specific to the site and browser profile. After the app and models have been cached, you can use them offline. Clearing site storage also removes the cached models.
 
