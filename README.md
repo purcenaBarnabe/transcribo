@@ -14,7 +14,7 @@ The app accepts recordings up to 512 MB and two hours, subject to device memory 
 
 ## How transcription works
 
-The browser runs every transcription step on your device. Dashed arrows trace public assets from the servers to the browser. Solid arrows follow the recording and transcript through the app.
+The browser runs every transcription step on your device.
 
 ```mermaid
 ---
