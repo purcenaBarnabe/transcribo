@@ -1,12 +1,12 @@
 import {
-  ArrowRight,
-  AudioLines,
+  CheckCircle2,
   ChevronDown,
-  FileAudio2,
   CodeXml,
+  FileAudio2,
+  FileText,
+  Globe,
   LockKeyhole,
-  Upload,
-  X,
+  Paperclip,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, DragEvent } from "react";
@@ -133,245 +133,288 @@ export function App() {
 
   return (
     <div className="shell">
-      <header className="site-header">
-        <span className="wordmark">
-          <AudioLines size={22} aria-hidden="true" /> transcribo
-        </span>
-        <div className="site-controls">
-          <div
-            className="locale-control"
-            role="group"
-            aria-label={
-              locale === "en" ? "Interface language" : "Idioma da interface"
-            }
-          >
-            <button
-              type="button"
-              lang="en"
-              aria-label="English interface"
-              aria-pressed={locale === "en"}
-              onClick={() => changeLocale("en")}
+      <header>
+        <div className="utility-bar">
+          <div className="frame utility-content">
+            <a href="#content">{copy.skip}</a>
+            <div
+              className="locale-control"
+              role="group"
+              aria-label={copy.interfaceLanguage}
             >
-              EN
-            </button>
-            <button
-              type="button"
-              lang="pt-BR"
-              aria-label="Interface em português"
-              aria-pressed={locale === "pt"}
-              onClick={() => changeLocale("pt")}
-            >
-              PT
-            </button>
+              <Globe size={16} aria-hidden="true" />
+              <button
+                type="button"
+                lang="pt-BR"
+                aria-pressed={locale === "pt"}
+                onClick={() => changeLocale("pt")}
+              >
+                Português (Brasil)
+              </button>
+              <button
+                type="button"
+                lang="en"
+                aria-pressed={locale === "en"}
+                onClick={() => changeLocale("en")}
+              >
+                English
+              </button>
+            </div>
           </div>
+        </div>
+        <div className="masthead">
+          <div className="frame wordmark">
+            <span className="brand-mark">
+              <FileText size={25} aria-hidden="true" />
+            </span>
+            Transcribo
+          </div>
+        </div>
+      </header>
+      <main className="frame" id="content" tabIndex={-1}>
+        <div className="intro">
+          <h1>{copy.title}</h1>
+          <p>{copy.description}</p>
+        </div>
+        <div className="workspace">
+          <div className="workspace-main">
+            <form
+              className="recording"
+              onSubmit={submit}
+              aria-labelledby="recording-title"
+            >
+              <h2 className="section-heading" id="recording-title">
+                <FileAudio2 size={20} aria-hidden="true" />
+                {copy.recordingDetails}
+              </h2>
+              <div className="recording-fields">
+                <input
+                  ref={picker}
+                  aria-label={copy.file}
+                  type="file"
+                  accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.opus,.mov"
+                  hidden
+                  disabled={busy}
+                  onChange={(event) => {
+                    const selected = event.target.files?.item(0);
+                    if (selected) select(selected);
+                    event.target.value = "";
+                  }}
+                />
+                <div
+                  className="file-field"
+                  role="group"
+                  aria-labelledby="file-label"
+                  aria-describedby="file-formats"
+                >
+                  <span id="file-label" className="field-label">
+                    {copy.file}
+                  </span>
+                  <div
+                    className={`file-slot${file ? " has-file" : ""}${dragging ? " dragging" : ""}`}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      if (!busy) setDragging(true);
+                    }}
+                    onDragLeave={(event) => {
+                      if (
+                        !event.currentTarget.contains(
+                          event.relatedTarget as Node | null,
+                        )
+                      )
+                        setDragging(false);
+                    }}
+                    onDrop={drop}
+                  >
+                    {file ? (
+                      <>
+                        <FileAudio2
+                          className="file-icon"
+                          size={23}
+                          aria-hidden="true"
+                        />
+                        <div className="file-details">
+                          <strong title={file.name}>{file.name}</strong>
+                          <span>{formatSize(file.size, locale)}</span>
+                        </div>
+                        <button
+                          className="plain-button"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => picker.current?.click()}
+                        >
+                          {copy.replace}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          className="plain-button"
+                          type="button"
+                          onClick={() => picker.current?.click()}
+                        >
+                          <Paperclip size={17} aria-hidden="true" />
+                          {copy.choose}
+                        </button>
+                        <span className="file-hint">{copy.drop}</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="field-hint" id="file-formats">
+                    {copy.supported}
+                  </p>
+                  {fileError && (
+                    <p className="notice error" role="alert">
+                      {copy[fileError]}
+                    </p>
+                  )}
+                </div>
+                <label className="language-control">
+                  <span className="field-label">{copy.language}</span>
+                  <span className="select-wrap">
+                    <select
+                      value={language}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setLanguage(event.target.value as Language)
+                      }
+                    >
+                      <option value="auto">{copy.auto}</option>
+                      <option value="pt">{copy.portuguese}</option>
+                      <option value="en">{copy.english}</option>
+                    </select>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </span>
+                </label>
+                <details className="options">
+                  <summary>{copy.options}</summary>
+                  <div className="option-controls">
+                    <label className="speaker-count">
+                      <span className="field-label">{copy.speakers}</span>
+                      <select
+                        disabled={busy}
+                        value={speakerCount ?? ""}
+                        onChange={(event) =>
+                          setSpeakerCount(
+                            event.target.value
+                              ? Number(event.target.value)
+                              : undefined,
+                          )
+                        }
+                      >
+                        <option value="">{copy.detect}</option>
+                        {Array.from(
+                          { length: 12 },
+                          (_, index) => index + 1,
+                        ).map((count) => (
+                          <option key={count} value={count}>
+                            {count}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="verify-control">
+                      <input
+                        type="checkbox"
+                        checked={verify}
+                        disabled={busy}
+                        onChange={(event) => {
+                          setMissingBytes(null);
+                          setVerify(event.target.checked);
+                        }}
+                      />
+                      <span>
+                        {copy.verify}
+                        <small className="field-hint">{copy.verifyHint}</small>
+                      </span>
+                    </label>
+                  </div>
+                </details>
+                {busy && (
+                  <div className="progress" role="status">
+                    <div>
+                      <span>
+                        {job.status === "decoding"
+                          ? copy.decode
+                          : modelStatus(job.progress, copy)}
+                      </span>
+                      {fraction !== undefined && (
+                        <span>{Math.round(fraction * 100)}%</span>
+                      )}
+                    </div>
+                    <progress max={1} value={fraction} aria-label={copy.busy} />
+                  </div>
+                )}
+                {job.status === "error" && (
+                  <p className="notice error" role="alert">
+                    {copy[job.error]}
+                  </p>
+                )}
+              </div>
+              <div className="recording-actions">
+                {missingBytes === 0 && (
+                  <span className="models-ready">
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    {copy.ready}
+                  </span>
+                )}
+                {busy ? (
+                  <button
+                    className="plain-button"
+                    type="button"
+                    onClick={reset}
+                  >
+                    {copy.cancel}
+                  </button>
+                ) : (
+                  <button
+                    className="primary-button"
+                    type="submit"
+                    disabled={!file || missingBytes === null}
+                  >
+                    {copy.transcribe}
+                  </button>
+                )}
+              </div>
+            </form>
+            {file && job.status === "done" && (
+              <TranscriptEditor
+                file={file}
+                source={job.transcript}
+                copy={copy}
+              />
+            )}
+          </div>
+          <aside className="guidance" aria-labelledby="guidance-title">
+            <h2 id="guidance-title">{copy.guide}</h2>
+            <ol>
+              {copy.guideSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <div className="privacy-note">
+              <LockKeyhole size={19} aria-hidden="true" />
+              <div>
+                <h3>{copy.privacy}</h3>
+                <p>{copy.private}</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+      <footer className="site-footer">
+        <div className="frame footer-content">
+          <span>{copy.independent}</span>
           <a
             className="source-link"
             href="https://github.com/purcenaBarnabe/transcribo"
             target="_blank"
             rel="noreferrer"
-            aria-label={copy.source}
           >
-            <CodeXml size={19} aria-hidden="true" />
+            <CodeXml size={18} aria-hidden="true" /> {copy.source}
           </a>
         </div>
-      </header>
-      <main>
-        <div className="intro">
-          <h1>{copy.title}</h1>
-          <p>{copy.description}</p>
-        </div>
-        <form className="recording" onSubmit={submit} aria-label={copy.file}>
-          <input
-            ref={picker}
-            aria-label={copy.file}
-            type="file"
-            accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.opus,.mov"
-            hidden
-            disabled={busy}
-            onChange={(event) => {
-              const selected = event.target.files?.item(0);
-              if (selected) select(selected);
-              event.target.value = "";
-            }}
-          />
-          <div
-            className={`file-slot${file ? " has-file" : ""}${dragging ? " dragging" : ""}`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              if (!busy) setDragging(true);
-            }}
-            onDragLeave={(event) => {
-              if (
-                !event.currentTarget.contains(
-                  event.relatedTarget as Node | null,
-                )
-              )
-                setDragging(false);
-            }}
-            onDrop={drop}
-          >
-            {file ? (
-              <>
-                <span className="file-icon">
-                  <FileAudio2 size={21} />
-                </span>
-                <div className="file-details">
-                  <strong>{file.name}</strong>
-                  <span>{formatSize(file.size, locale)}</span>
-                </div>
-                <button
-                  className="plain-button"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => picker.current?.click()}
-                >
-                  {copy.replace}
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="upload-mark" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <Upload size={25} />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <button
-                  className="choose-button"
-                  type="button"
-                  onClick={() => picker.current?.click()}
-                >
-                  {copy.choose}
-                </button>
-                <span>{copy.drop}</span>
-                <small>{copy.supported}</small>
-              </>
-            )}
-          </div>
-          {fileError && (
-            <p className="notice error" role="alert">
-              {copy[fileError]}
-            </p>
-          )}
-          <div className="recording-controls">
-            <label className="language-control">
-              {copy.language}
-              <span className="select-wrap">
-                <select
-                  value={language}
-                  disabled={busy}
-                  onChange={(event) =>
-                    setLanguage(event.target.value as Language)
-                  }
-                >
-                  <option value="auto">{copy.auto}</option>
-                  <option value="en">{copy.english}</option>
-                  <option value="pt">{copy.portuguese}</option>
-                </select>
-                <ChevronDown size={15} aria-hidden="true" />
-              </span>
-            </label>
-            {busy ? (
-              <button
-                className="plain-button stop-button"
-                type="button"
-                onClick={reset}
-              >
-                <X size={17} /> {copy.cancel}
-              </button>
-            ) : (
-              <button
-                className="primary-button"
-                type="submit"
-                disabled={!file || missingBytes === null}
-              >
-                {copy.transcribe} <ArrowRight size={18} />
-              </button>
-            )}
-          </div>
-          <details className="options">
-            <summary>{copy.options}</summary>
-            <div className="option-controls">
-              <label className="verify-control">
-                <input
-                  type="checkbox"
-                  checked={verify}
-                  disabled={busy}
-                  onChange={(event) => {
-                    setMissingBytes(null);
-                    setVerify(event.target.checked);
-                  }}
-                />
-                <span>
-                  {copy.verify}
-                  <small>{copy.verifyHint}</small>
-                </span>
-              </label>
-              <label className="speaker-count">
-                {copy.speakers}
-                <select
-                  disabled={busy}
-                  value={speakerCount ?? ""}
-                  onChange={(event) =>
-                    setSpeakerCount(
-                      event.target.value
-                        ? Number(event.target.value)
-                        : undefined,
-                    )
-                  }
-                >
-                  <option value="">{copy.detect}</option>
-                  {Array.from({ length: 12 }, (_, index) => index + 1).map(
-                    (count) => (
-                      <option key={count} value={count}>
-                        {count}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </label>
-            </div>
-          </details>
-          {busy && (
-            <div className="progress" role="status">
-              <div>
-                <span>
-                  {job.status === "decoding"
-                    ? copy.decode
-                    : modelStatus(job.progress, copy)}
-                </span>
-                {fraction !== undefined && (
-                  <span>{Math.round(fraction * 100)}%</span>
-                )}
-              </div>
-              <progress max={1} value={fraction} aria-label={copy.busy} />
-            </div>
-          )}
-          {job.status === "error" && (
-            <p className="notice error" role="alert">
-              {copy[job.error]}
-            </p>
-          )}
-        </form>
-        <div className="privacy-line">
-          <span>
-            <LockKeyhole size={15} aria-hidden="true" /> {copy.private}
-          </span>
-          {missingBytes === 0 && (
-            <span className="models-ready">{copy.ready}</span>
-          )}
-        </div>
-        {file && job.status === "done" && (
-          <TranscriptEditor file={file} source={job.transcript} copy={copy} />
-        )}
-      </main>
+      </footer>
       <dialog
         ref={confirmation}
         className="setup"
@@ -396,7 +439,7 @@ export function App() {
               run();
             }}
           >
-            {copy.downloadStart} <ArrowRight size={17} />
+            {copy.downloadStart}
           </button>
         </div>
       </dialog>

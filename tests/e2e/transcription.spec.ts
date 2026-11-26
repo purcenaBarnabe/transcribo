@@ -61,9 +61,9 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "English interface" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Transcribe a recording" }),
+    page.getByRole("heading", { name: "Recording transcription" }),
   ).toBeVisible();
   await chooseRecording(page);
   await page.getByLabel("Spoken language").selectOption("en");
@@ -101,7 +101,7 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Transcreva uma gravação" }),
+    page.getByRole("heading", { name: "Transcrição de gravações" }),
   ).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
@@ -111,12 +111,12 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
   await expect(page.getByRole("list").getByText("Locutor 1")).toBeVisible();
-  await page.getByRole("button", { name: "English interface" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
-    page.getByRole("heading", { name: "Transcribe a recording" }),
+    page.getByRole("heading", { name: "Recording transcription" }),
   ).toBeVisible();
 });
 

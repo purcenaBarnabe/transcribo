@@ -8,7 +8,7 @@ test("opens the installed site offline without downloading models at launch", as
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Transcreva uma gravação" }),
+    page.getByRole("heading", { name: "Transcrição de gravações" }),
   ).toBeVisible();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   expect(
@@ -23,8 +23,8 @@ test("opens the installed site offline without downloading models at launch", as
   await expect(
     page.getByRole("button", { name: "Escolher arquivo" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "English interface" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Transcribe a recording" }),
+    page.getByRole("heading", { name: "Recording transcription" }),
   ).toBeVisible();
 });

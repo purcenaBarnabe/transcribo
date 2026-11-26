@@ -1,6 +1,4 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/bricolage-grotesque/wght.css";
-import "@fontsource-variable/instrument-sans/wght.css";
 import { App } from "./app";
 import "./styles.css";
 
