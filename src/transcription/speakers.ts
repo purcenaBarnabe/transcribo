@@ -1,0 +1,42 @@
+import { createDiarizer } from "@sherpaw/speaker-diarization";
+import { modelBlob, speakerModels } from "./assets";
+import { sampleRate } from "./types";
+import type { Progress, TranscriptionRequest } from "./types";
+
+async function pack(url: string, filename: string) {
+  const blob = await modelBlob(url);
+  return {
+    data: await blob.arrayBuffer(),
+    metadata: {
+      files: [{ filename: `/${filename}`, start: 0, end: blob.size }],
+      remote_package_size: blob.size,
+    },
+  };
+}
+
+export async function detectSpeakers(
+  { samples, speakerCount }: TranscriptionRequest,
+  update: (progress: Progress) => void,
+) {
+  update({ phase: "loading", model: "diarization" });
+  const [segmentation, embedding] = await Promise.all([
+    pack(speakerModels[0], "speaker-segmentation.onnx"),
+    pack(speakerModels[1], "speaker-embedding.onnx"),
+  ]);
+  const diarizer = await createDiarizer({
+    model: { segmentation, embedding },
+    clustering: speakerCount
+      ? { numSpeakers: speakerCount }
+      : { distanceThreshold: 0.72 },
+    windowShiftRatio: 0.15,
+    minDurationOn: 0.14,
+    minDurationOff: 0.24,
+  });
+  try {
+    update({ phase: "speakers" });
+    // Sherpaw transfers the input to its worker, so retain the original for verification.
+    return await diarizer.diarize(samples.slice(), sampleRate);
+  } finally {
+    diarizer.dispose();
+  }
+}

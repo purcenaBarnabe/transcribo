@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  addAlternatives,
+  buildTurns,
+  exportText,
+  formatTime,
+} from "../../src/transcription/transcript";
+
+describe("speaker turns", () => {
+  it("keeps chronological speakers, literal words and unassigned speech", () => {
+    const turns = buildTurns(
+      [
+        { text: " Eu", start: 0, end: 0.2 },
+        { text: " eu disse.", start: 0.23, end: 0.8 },
+        { text: " right.", start: 1.1, end: 1.55 },
+        { text: " Okay.", start: 3, end: 3.3 },
+      ],
+      [
+        { speaker: 2, start: 1, end: 2 },
+        { speaker: 0, start: 0, end: 1 },
+      ],
+    );
+    expect(turns.map(({ speaker, text }) => [speaker, text])).toEqual([
+      [0, "Eu eu disse."],
+      [2, "right."],
+      [null, "Okay."],
+    ]);
+  });
+
+  it("flags actual simultaneous speech without flagging sequential speakers", () => {
+    const words = [{ text: "Yes.", start: 0, end: 0.75 }];
+    expect(
+      buildTurns(words, [
+        { speaker: 0, start: 0, end: 0.5 },
+        { speaker: 1, start: 0.5, end: 1 },
+      ])[0].overlap,
+    ).toBe(false);
+    expect(
+      buildTurns(words, [
+        { speaker: 0, start: 0, end: 0.5 },
+        { speaker: 1, start: 0.3, end: 1 },
+      ])[0].overlap,
+    ).toBe(true);
+  });
+
+  it("splits after a long pause and formats hour-long recordings", () => {
+    const turns = buildTurns(
+      [
+        { text: "Olá", start: 0, end: 0 },
+        { text: "Olá", start: 2, end: 2.5 },
+      ],
+      [],
+    );
+    expect(turns).toHaveLength(2);
+    expect(formatTime(3723.96)).toEqual("1:02:03");
+  });
+});
+
+describe("verification and export", () => {
+  const first = {
+    speaker: 0,
+    text: "A audiência começou.",
+    start: 0,
+    end: 1,
+    overlap: false,
+  };
+  const second = {
+    speaker: 2,
+    text: "Yes, indeed.",
+    start: 2,
+    end: 3,
+    overlap: true,
+  };
+
+  it("shows independent text where models disagree and keeps the original wording", () => {
+    const result = addAlternatives(
+      [first, second],
+      [
+        { text: "a audiência começou", start: 0, end: 1 },
+        { text: "Yes, it did", start: 2.1, end: 2.8 },
+      ],
+    );
+    expect(result).toEqual([first, { ...second, alternative: "Yes, it did" }]);
+    expect(
+      exportText(
+        result,
+        (speaker) => `Speaker ${speaker}`,
+        "Overlapping speech",
+      ),
+    ).toBe(
+      "[00:00] Speaker 0\nA audiência começou.\n\n[00:02] Speaker 2 · Overlapping speech\nYes, indeed.",
+    );
+  });
+});
