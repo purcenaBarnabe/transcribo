@@ -8,7 +8,7 @@ test("opens the installed site offline without downloading models at launch", as
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Transcribe a recording" }),
+    page.getByRole("heading", { name: "Transcreva uma gravação" }),
   ).toBeVisible();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   expect(
@@ -21,10 +21,10 @@ test("opens the installed site offline without downloading models at launch", as
   await context.setOffline(true);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Choose a file" }),
+    page.getByRole("button", { name: "Escolher arquivo" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Interface em português" }).click();
+  await page.getByRole("button", { name: "English interface" }).click();
   await expect(
-    page.getByRole("heading", { name: "Transcreva uma gravação" }),
+    page.getByRole("heading", { name: "Transcribe a recording" }),
   ).toBeVisible();
 });

@@ -61,6 +61,7 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "English interface" }).click();
   await expect(
     page.getByRole("heading", { name: "Transcribe a recording" }),
   ).toBeVisible();
@@ -95,11 +96,10 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   );
 });
 
-test("keeps interface language independent of spoken language and supports Portuguese", async ({
+test("defaults to Brazilian Portuguese and remembers an explicit English preference", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Interface em português" }).click();
   await expect(
     page.getByRole("heading", { name: "Transcreva uma gravação" }),
   ).toBeVisible();
@@ -111,6 +111,13 @@ test("keeps interface language independent of spoken language and supports Portu
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
   await expect(page.getByRole("list").getByText("Locutor 1")).toBeVisible();
+  await page.getByRole("button", { name: "English interface" }).click();
+  await expect(page.getByText("A audiência começou.")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { name: "Transcribe a recording" }),
+  ).toBeVisible();
 });
 
 test("rejects unsupported input and can cancel a running worker", async ({
@@ -123,17 +130,17 @@ test("rejects unsupported input and can cancel a running worker", async ({
     buffer: Buffer.from("example"),
   });
   await expect(page.getByRole("alert")).toHaveText(
-    "Choose an audio or video file.",
+    "Escolha um arquivo de áudio ou vídeo.",
   );
   await chooseRecording(page);
-  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
-  await page.getByRole("button", { name: "Download and transcribe" }).click();
-  await expect(page.getByRole("status")).toContainText("Transcribing");
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Transcrever", exact: true }).click();
+  await page.getByRole("button", { name: "Baixar e transcrever" }).click();
+  await expect(page.getByRole("status")).toContainText("Transcrevendo");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Transcribe", exact: true }),
+    page.getByRole("button", { name: "Transcrever", exact: true }),
   ).toBeEnabled();
   await expect(
-    page.getByRole("heading", { name: "Transcript", exact: true }),
+    page.getByRole("heading", { name: "Transcrição", exact: true }),
   ).toHaveCount(0);
 });

@@ -22,12 +22,11 @@ const supportedExtensions =
   /\.(aac|aif[fc]?|flac|m4[av]|mkv|mov|mp[34]|og[ag]|opus|wav|webm)$/i;
 
 function initialLocale(): Locale {
-  const browser = navigator.language.startsWith("pt") ? "pt" : "en";
   try {
     const saved = localStorage.getItem("transcribo-language");
-    return saved === "en" || saved === "pt" ? saved : browser;
+    return saved === "en" ? "en" : "pt";
   } catch {
-    return browser;
+    return "pt";
   }
 }
 
@@ -67,12 +66,16 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
+  }, [locale]);
+
+  function changeLocale(next: Locale) {
+    setLocale(next);
     try {
-      localStorage.setItem("transcribo-language", locale);
+      localStorage.setItem("transcribo-language", next);
     } catch {
       // Locale remains available for this page if browser storage is restricted.
     }
-  }, [locale]);
+  }
 
   useEffect(() => {
     let current = true;
@@ -147,7 +150,7 @@ export function App() {
               lang="en"
               aria-label="English interface"
               aria-pressed={locale === "en"}
-              onClick={() => setLocale("en")}
+              onClick={() => changeLocale("en")}
             >
               EN
             </button>
@@ -156,7 +159,7 @@ export function App() {
               lang="pt-BR"
               aria-label="Interface em português"
               aria-pressed={locale === "pt"}
-              onClick={() => setLocale("pt")}
+              onClick={() => changeLocale("pt")}
             >
               PT
             </button>
