@@ -27,7 +27,7 @@ export async function detectSpeakers(
     model: { segmentation, embedding },
     clustering: speakerCount
       ? { numSpeakers: speakerCount }
-      : { distanceThreshold: 0.72 },
+      : { distanceThreshold: 0.85 },
     windowShiftRatio: 0.15,
     minDurationOn: 0.14,
     minDurationOff: 0.24,

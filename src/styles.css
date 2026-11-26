@@ -600,6 +600,34 @@ progress {
 .transcript-header h2 {
   margin: 0;
   font-size: inherit;
+  scroll-margin-top: 16px;
+}
+
+.transcript-controls {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.transcript-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transcript-views .plain-button[aria-pressed="true"] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--surface);
+}
+
+.transcript-text {
+  max-width: 80ch;
+  margin: 0;
+  padding: 16px 20px 24px;
+  font: inherit;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .transcript-header .plain-button,
@@ -784,6 +812,8 @@ progress {
 
   .section-heading,
   .transcript-header,
+  .transcript-controls,
+  .transcript-text,
   .recording-fields,
   .recording-actions,
   .transport,

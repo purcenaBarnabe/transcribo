@@ -43,7 +43,7 @@ test.beforeEach(async ({ context }) => {
               warnings: [],
               turns: [{
                 speaker: 0, start: 0, end: 1.5, overlap: false,
-                text: portuguese ? "A audiência começou." : "The hearing began.",
+                text: portuguese ? "A audiência começou." : "The hearing began. My name is Alex Morgan.",
                 alternative: data.verify ? (portuguese ? "A audiência foi aberta." : "The hearing opened.") : undefined
               }, {
                 speaker: 1, start: 1.5, end: 2.4, overlap: true,
@@ -74,15 +74,34 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await page.getByRole("button", { name: "Transcribe", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
-  await expect(page.getByText("The hearing began.")).toBeVisible();
+  const fullText = page.locator(".transcript-text");
+  await expect(fullText).toContainText("[00:00] Alex Morgan");
+  await expect(fullText).toContainText("The hearing began.");
+  await expect(page.getByRole("button", { name: "Full text" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    page.getByRole("button", { name: "Play from 00:00" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Review speaker turns" }).click();
+  await expect(
+    page.getByRole("button", { name: "Play from 00:00" }),
+  ).toBeVisible();
   await expect(page.getByText("Overlapping speech")).toBeVisible();
   await page.getByText("Compare wording").click();
   await page.getByRole("button", { name: "Use this wording" }).click();
   await expect(page.getByText("The hearing opened.")).toBeVisible();
 
   await page.getByText("Edit speaker names").click();
+  await expect(page.getByLabel("Speaker 1", { exact: true })).toHaveValue(
+    "Alex Morgan",
+  );
   await page.getByLabel("Speaker 1", { exact: true }).fill("Court clerk");
   await expect(page.getByText("Court clerk", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Full text" }).click();
+  await expect(fullText).toContainText("[00:00] Court clerk");
+  await expect(fullText).toContainText("The hearing opened.");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download text" }).click(),
@@ -115,7 +134,7 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
   await page.getByRole("button", { name: "Transcrever", exact: true }).click();
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
-  await expect(page.getByRole("list").getByText("Locutor 1")).toBeVisible();
+  await expect(page.locator(".transcript-text")).toContainText("Locutor 1");
   await page
     .getByRole("banner")
     .getByRole("button", { name: "English", exact: true })

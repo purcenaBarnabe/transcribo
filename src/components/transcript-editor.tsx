@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Copy } from "../copy";
+import { suggestSpeakerLabels } from "../transcription/speaker-labels";
 import { exportText, formatTime } from "../transcription/transcript";
 import type { Transcript, Turn } from "../transcription/types";
 
@@ -24,9 +25,12 @@ export function TranscriptEditor({ file, source, copy }: Props) {
     ),
   ]);
   const [names, setNames] = useState<Record<number, string>>({});
+  const [suggestions] = useState(() => suggestSpeakerLabels(source.turns));
+  const [view, setView] = useState<"text" | "review">("text");
   const [editing, setEditing] = useState<number | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
   const [url, setUrl] = useState<string>();
+  const heading = useRef<HTMLHeadingElement>(null);
   const player = useRef<HTMLMediaElement | null>(null);
   const video =
     file.type.startsWith("video/") || /\.(mp4|webm|mov|mkv)$/i.test(file.name);
@@ -37,11 +41,26 @@ export function TranscriptEditor({ file, source, copy }: Props) {
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
-  const label = (speaker: number | null) =>
-    speaker === null
-      ? copy.unassigned
-      : names[speaker]?.trim() || `${copy.speaker} ${speaker + 1}`;
-  const text = () => exportText(turns, label, copy.overlap);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+  }, []);
+
+  function speakerName(speaker: number) {
+    const suggestion = suggestions.get(speaker);
+    return (
+      names[speaker] ??
+      (suggestion && ("name" in suggestion ? suggestion.name : copy.judge)) ??
+      ""
+    );
+  }
+
+  function label(speaker: number | null) {
+    if (speaker === null) return copy.unassigned;
+    return speakerName(speaker).trim() || `${copy.speaker} ${speaker + 1}`;
+  }
+
+  const text = exportText(turns, label, copy.overlap);
 
   function updateTurn(index: number, change: Partial<Turn>) {
     setTurns((old) =>
@@ -58,7 +77,7 @@ export function TranscriptEditor({ file, source, copy }: Props) {
 
   function download() {
     const objectUrl = URL.createObjectURL(
-      new Blob([text()], { type: "text/plain;charset=utf-8" }),
+      new Blob([text], { type: "text/plain;charset=utf-8" }),
     );
     const link = document.createElement("a");
     link.href = objectUrl;
@@ -69,7 +88,7 @@ export function TranscriptEditor({ file, source, copy }: Props) {
 
   async function copyTranscript() {
     try {
-      await navigator.clipboard.writeText(text());
+      await navigator.clipboard.writeText(text);
       setCopyState("done");
     } catch {
       setCopyState("error");
@@ -79,7 +98,9 @@ export function TranscriptEditor({ file, source, copy }: Props) {
   return (
     <section className="transcript" aria-labelledby="transcript-title">
       <header className="transcript-header">
-        <h2 id="transcript-title">{copy.transcript}</h2>
+        <h2 id="transcript-title" ref={heading} tabIndex={-1}>
+          {copy.transcript}
+        </h2>
         {turns.length > 0 && (
           <div className="actions">
             <button
@@ -112,8 +133,42 @@ export function TranscriptEditor({ file, source, copy }: Props) {
             : copy.verificationWarning}
         </p>
       ))}
+      {turns.length > 0 && (
+        <div className="transcript-controls">
+          <div
+            className="transcript-views"
+            role="group"
+            aria-label={copy.transcriptView}
+          >
+            <button
+              type="button"
+              className="plain-button"
+              aria-pressed={view === "text"}
+              onClick={() => {
+                player.current?.pause();
+                setView("text");
+              }}
+            >
+              {copy.fullText}
+            </button>
+            <button
+              type="button"
+              className="plain-button"
+              aria-pressed={view === "review"}
+              onClick={() => setView("review")}
+            >
+              {copy.reviewTurns}
+            </button>
+          </div>
+          {suggestions.size > 0 && (
+            <p className="field-hint">{copy.suggestedSpeakers}</p>
+          )}
+        </div>
+      )}
       {turns.length === 0 ? (
         <p className="notice">{copy.noSpeech}</p>
+      ) : view === "text" ? (
+        <pre className="transcript-text">{text}</pre>
       ) : (
         <>
           <div className="transport">
@@ -147,8 +202,8 @@ export function TranscriptEditor({ file, source, copy }: Props) {
                 <label key={speaker}>
                   {`${copy.speaker} ${speaker + 1}`}
                   <input
-                    value={names[speaker] ?? ""}
-                    placeholder={label(speaker)}
+                    value={speakerName(speaker)}
+                    placeholder={`${copy.speaker} ${speaker + 1}`}
                     onChange={(event) => {
                       setNames({ ...names, [speaker]: event.target.value });
                       setCopyState("idle");
