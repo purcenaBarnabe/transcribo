@@ -146,7 +146,7 @@ export function App() {
             <span className="brand-mark">
               <FileText size={25} aria-hidden="true" />
             </span>
-            Transcribo
+            <span className="brand-name">Transcribō</span>
           </div>
           <div
             className="locale-control"

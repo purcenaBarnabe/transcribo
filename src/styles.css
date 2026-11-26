@@ -143,8 +143,14 @@ a {
   align-items: center;
   gap: 13px;
   font-size: 1.8rem;
-  font-weight: 690;
   line-height: 1.2;
+}
+
+.brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .brand-mark {
@@ -789,7 +795,7 @@ progress {
 
   .wordmark {
     gap: 8px;
-    font-size: 1.4rem;
+    font-size: clamp(1.125rem, 6vw, 1.4rem);
   }
 
   .brand-mark {
