@@ -1,0 +1,139 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+function recording() {
+  const frames = 16_000 * 3;
+  const data = Buffer.alloc(44 + frames * 2);
+  data.write("RIFF", 0);
+  data.writeUInt32LE(data.length - 8, 4);
+  data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20);
+  data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(16_000, 24);
+  data.writeUInt32LE(32_000, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write("data", 36);
+  data.writeUInt32LE(frames * 2, 40);
+  return { name: "example.wav", mimeType: "audio/wav", buffer: data };
+}
+
+async function chooseRecording(page: Page) {
+  await page.locator("input[type=file]").setInputFiles(recording());
+}
+
+test.beforeEach(async ({ context }) => {
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1:4173)/, (route) =>
+    route.abort(),
+  );
+  await context.route(/\/assets\/transcription\.worker-.*\.js$/, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
+      body: `
+        self.onmessage = ({data}) => {
+          if (!data.samples.length) return self.postMessage({type: "error", message: "Empty audio"});
+          self.postMessage({ type: "progress", progress: { phase: "transcribing" } });
+          if (data.language === "auto") return;
+          const portuguese = data.language === "pt";
+          self.postMessage({
+            type: "result",
+            transcript: {
+              warnings: [],
+              turns: [{
+                speaker: 0, start: 0, end: 1.5, overlap: false,
+                text: portuguese ? "A audiência começou." : "The hearing began.",
+                alternative: data.verify ? (portuguese ? "A audiência foi aberta." : "The hearing opened.") : undefined
+              }, {
+                speaker: 1, start: 1.5, end: 2.4, overlap: true,
+                text: portuguese ? "Sim." : "Yes."
+              }]
+            }
+          });
+        };
+      `,
+    }),
+  );
+});
+
+test("transcribes, reviews wording, renames a speaker, and downloads a local transcript", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Transcribe a recording" }),
+  ).toBeVisible();
+  await chooseRecording(page);
+  await page.getByLabel("Spoken language").selectOption("en");
+  await page.getByText("Options", { exact: true }).click();
+  await page
+    .getByRole("checkbox", { name: /Check with a second model/ })
+    .check();
+  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await expect(page.getByText("The hearing began.")).toBeVisible();
+  await expect(page.getByText("Overlapping speech")).toBeVisible();
+  await page.getByText("Compare wording").click();
+  await page.getByRole("button", { name: "Use this wording" }).click();
+  await expect(page.getByText("The hearing opened.")).toBeVisible();
+
+  await page.getByText("Edit speaker names").click();
+  await page.getByLabel("Speaker 1", { exact: true }).fill("Court clerk");
+  await expect(page.getByText("Court clerk", { exact: true })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download text" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("example.txt");
+  const output = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of output) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString()).toContain(
+    "[00:00] Court clerk\nThe hearing opened.",
+  );
+});
+
+test("keeps interface language independent of spoken language and supports Portuguese", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Interface em português" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Transcreva uma gravação" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  await chooseRecording(page);
+  await page.getByLabel("Idioma da fala").selectOption("pt");
+  await page.getByRole("button", { name: "Transcrever", exact: true }).click();
+  await page.getByRole("button", { name: "Baixar e transcrever" }).click();
+  await expect(page.getByText("A audiência começou.")).toBeVisible();
+  await expect(page.getByRole("list").getByText("Locutor 1")).toBeVisible();
+});
+
+test("rejects unsupported input and can cancel a running worker", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "example.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("example"),
+  });
+  await expect(page.getByRole("alert")).toHaveText(
+    "Choose an audio or video file.",
+  );
+  await chooseRecording(page);
+  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await expect(page.getByRole("status")).toContainText("Transcribing");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Transcribe", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("heading", { name: "Transcript", exact: true }),
+  ).toHaveCount(0);
+});

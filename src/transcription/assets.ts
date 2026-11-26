@@ -39,3 +39,26 @@ export async function modelBlob(url: string): Promise<Blob> {
   await cache?.put(url, new Response(blob)).catch(() => undefined);
   return blob;
 }
+
+export async function missingModelBytes(verify: boolean) {
+  const whisper = repo(whisperModel.id, whisperModel.revision);
+  const files = [
+    [`${whisper}/onnx/encoder_model_q4.onnx`, 425_003_939],
+    [`${whisper}/onnx/decoder_model_merged_q4.onnx`, 334_207_912],
+    [speakerModels[0], 5_992_913],
+    [speakerModels[1], 39_000_000],
+    ...(verify
+      ? ([
+          [parakeetModels[0], 390_929_172],
+          [parakeetModels[1], 18_202_004],
+        ] as const)
+      : []),
+  ] as const;
+  const bytes = await Promise.all(
+    files.map(async ([url, size]) => {
+      const saved = await globalThis.caches?.match(url).catch(() => undefined);
+      return saved ? 0 : size;
+    }),
+  );
+  return bytes.reduce<number>((sum, size) => sum + size, 0);
+}
