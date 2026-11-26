@@ -15,6 +15,24 @@ const en = {
   ],
   privacy: "Privacy",
   private: "The browser processes the recording and transcript on this device.",
+  faq: "Frequently asked questions",
+  questions: [
+    {
+      question: "Which languages can I transcribe?",
+      answer:
+        "Transcribo supports Brazilian Portuguese and English. Select the language spoken in the recording or let Transcribo detect it automatically.",
+    },
+    {
+      question: "Can I transcribe offline?",
+      answer:
+        "Yes. After the app and models have downloaded, you can transcribe offline in the same browser as long as the files stay in its cache.",
+    },
+    {
+      question: "How does Transcribo separate speakers?",
+      answer:
+        "Transcribo estimates who is speaking and divides the transcript into timestamped turns. You can replay each turn and correct its text or speaker.",
+    },
+  ],
   source: "Source code",
   recordingDetails: "Recording details",
   file: "Audio or video file",
@@ -95,6 +113,24 @@ const pt: Copy = {
   ],
   privacy: "Privacidade",
   private: "O navegador processa a gravação e a transcrição neste dispositivo.",
+  faq: "Perguntas frequentes",
+  questions: [
+    {
+      question: "Quais idiomas posso transcrever?",
+      answer:
+        "O Transcribo transcreve gravações em português do Brasil e em inglês. Você pode escolher o idioma da gravação ou usar a detecção automática.",
+    },
+    {
+      question: "Posso transcrever sem internet?",
+      answer:
+        "Sim. Depois de baixar o aplicativo e os modelos, você pode transcrever sem internet no mesmo navegador enquanto os arquivos estiverem no cache.",
+    },
+    {
+      question: "Como o Transcribo separa as falas?",
+      answer:
+        "O Transcribo estima quem está falando e separa o texto em trechos com o horário de início de cada fala. Você pode ouvir cada trecho e corrigir o texto ou o locutor.",
+    },
+  ],
   source: "Código-fonte",
   recordingDetails: "Dados da gravação",
   file: "Arquivo de áudio ou vídeo",

@@ -50,7 +50,7 @@ function formatSize(bytes: number, locale: Locale) {
 }
 
 export function App() {
-  const [locale, setLocale] = useState(initialLocale);
+  const [locale, setLocale] = useState<Locale>("pt");
   const [file, setFile] = useState<File>();
   const [fileError, setFileError] = useState<"errorType" | "errorSize">();
   const [dragging, setDragging] = useState(false);
@@ -63,6 +63,10 @@ export function App() {
   const { job, start, reset } = useTranscription();
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
+
+  useEffect(() => {
+    setLocale(initialLocale());
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
@@ -399,6 +403,15 @@ export function App() {
                 <h3>{copy.privacy}</h3>
                 <p>{copy.private}</p>
               </div>
+            </div>
+            <div className="common-questions">
+              <h3>{copy.faq}</h3>
+              {copy.questions.map(({ question, answer }) => (
+                <details key={question}>
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
             </div>
           </aside>
         </div>

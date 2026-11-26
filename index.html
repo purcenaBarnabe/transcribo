@@ -3,16 +3,83 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcribo | Transcrição de áudio e vídeo no navegador</title>
     <meta
       name="description"
-      content="Transcreva áudio e vídeo em português ou inglês no seu dispositivo."
+      content="Transcreva áudio e vídeo em português do Brasil ou inglês, com separação por locutor e exportação em TXT. Seus arquivos ficam no dispositivo."
     />
+    <meta name="robots" content="max-image-preview:large" />
     <meta name="theme-color" content="#18334d" />
+    <link rel="canonical" href="https://transcribo.purcena.com/" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <title>Transcribo</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Transcribo" />
+    <meta property="og:url" content="https://transcribo.purcena.com/" />
+    <meta
+      property="og:title"
+      content="Transcribo | Transcrição de áudio e vídeo"
+    />
+    <meta
+      property="og:description"
+      content="Transcreva gravações no navegador, em português ou inglês, com separação por locutor. Seus arquivos ficam no dispositivo."
+    />
+    <meta
+      property="og:image"
+      content="https://transcribo.purcena.com/transcribo-preview.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Transcribo: transcrição de áudio e vídeo com exemplo de falas separadas por locutor."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Transcribo | Transcrição de áudio e vídeo"
+    />
+    <meta
+      name="twitter:description"
+      content="Transcreva gravações no navegador, em português ou inglês, com separação por locutor."
+    />
+    <meta
+      name="twitter:image"
+      content="https://transcribo.purcena.com/transcribo-preview.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Transcribo: transcrição de áudio e vídeo com exemplo de falas separadas por locutor."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Transcribo",
+        "url": "https://transcribo.purcena.com/",
+        "description": "Aplicativo gratuito de transcrição de áudio e vídeo em português do Brasil e inglês, com processamento no navegador, separação por locutor e exportação em TXT.",
+        "image": "https://transcribo.purcena.com/transcribo-preview.png",
+        "applicationCategory": "MultimediaApplication",
+        "browserRequirements": "Requer JavaScript e WebAssembly.",
+        "inLanguage": ["pt-BR", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": 0 },
+        "author": {
+          "@type": "Person",
+          "name": "Purcena",
+          "url": "https://purcena.com/"
+        }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <noscript>
+      <p class="frame javascript-note">
+        Ative o JavaScript para transcrever gravações no navegador.
+      </p>
+    </noscript>
+    <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -99,10 +99,15 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
 test("defaults to Brazilian Portuguese and remembers an explicit English preference", async ({
   page,
 }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Transcrição de gravações" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Feito Por Purcena" }),
+  ).toHaveAttribute("href", "https://purcena.com");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await chooseRecording(page);
@@ -111,13 +116,20 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
   await expect(page.getByRole("list").getByText("Locutor 1")).toBeVisible();
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "English", exact: true })
+    .click();
   await expect(page.getByText("A audiência começou.")).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
     page.getByRole("heading", { name: "Recording transcription" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Made by Purcena" }),
+  ).toHaveAttribute("href", "https://purcena.com");
+  expect(errors).toEqual([]);
 });
 
 test("rejects unsupported input and can cancel a running worker", async ({

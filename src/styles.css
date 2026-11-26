@@ -505,7 +505,7 @@ progress {
   color: var(--blue);
 }
 
-.privacy-note h3 {
+.guidance h3 {
   margin: 0;
   font-size: 1rem;
 }
@@ -514,6 +514,28 @@ progress {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+.common-questions {
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+
+.common-questions h3 {
+  margin-bottom: 5px;
+}
+
+.common-questions p {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.javascript-note {
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--surface);
 }
 
 .site-footer {
@@ -733,9 +755,13 @@ progress {
     width: calc(100% - 24px);
   }
 
+  .masthead-content {
+    column-gap: 8px;
+  }
+
   .wordmark {
     gap: 8px;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
   }
 
   .brand-mark {
@@ -748,7 +774,8 @@ progress {
   }
 
   .locale-control button {
-    padding-inline: 7px;
+    padding-inline: 4px;
+    font-size: 0.875rem;
   }
 
   main.frame {

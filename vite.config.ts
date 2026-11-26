@@ -40,7 +40,8 @@ function externalizeAsyncify(): Plugin {
 function buildServiceWorker(): Plugin {
   return {
     name: "build-service-worker",
-    apply: "build",
+    apply: (_config, { command, isSsrBuild }) =>
+      command === "build" && !isSsrBuild,
     generateBundle(_options, bundle) {
       const initialFiles = new Set(["/", "/icon.svg"]);
       function addImports(file: string) {
@@ -63,6 +64,7 @@ function buildServiceWorker(): Plugin {
       );
       const version = createHash("sha256")
         .update(source)
+        .update(readFileSync(new URL("./index.html", import.meta.url)))
         .update(Object.keys(bundle).sort().join("\n"))
         .digest("hex")
         .slice(0, 12);
