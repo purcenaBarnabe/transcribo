@@ -1,11 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { whisperAsset, whisperModels } from "../../src/transcription/assets";
+import { sampleRate } from "../../src/transcription/types";
 import { transcribe } from "../../src/transcription/whisper";
 
 const stubs = vi.hoisted(() => ({
   blob: vi.fn(),
   model: vi.fn(),
   generate: vi.fn(),
+  extract: vi.fn(),
+  forward: vi.fn(),
+  disposeStart: vi.fn(),
   dispose: vi.fn(),
   recognize: vi.fn(),
   wasm: {},
@@ -25,8 +29,20 @@ vi.mock("../../src/transcription/assets", async (original) => ({
 
 vi.mock("@huggingface/transformers", () => ({
   env: { backends: { onnx: { wasm: stubs.wasm } } },
+  Tensor: class {
+    dispose = stubs.disposeStart;
+    constructor(
+      readonly type: string,
+      readonly data: bigint[],
+      readonly dims: number[],
+    ) {}
+  },
   WhisperTokenizer: class {},
-  WhisperFeatureExtractor: class {},
+  WhisperFeatureExtractor: class {
+    constructor() {
+      return stubs.extract;
+    }
+  },
   WhisperProcessor: class {},
   WhisperForConditionalGeneration: { from_pretrained: stubs.model },
   AutomaticSpeechRecognitionPipeline: class {
@@ -90,11 +106,76 @@ it("opens the cached pinned components without probing the mutable model branch"
     }),
   );
   expect(stubs.dispose).toHaveBeenCalledOnce();
+  expect(stubs.extract).not.toHaveBeenCalled();
   expect(stubs.wasm).toMatchObject({
     numThreads: 1,
     wasmPaths: { mjs: "/assets/cpu.mjs", wasm: "/assets/cpu.wasm" },
   });
 });
+
+it.each([
+  ["pt", 9, 2],
+  ["en", 2, 9],
+] as const)(
+  "detects %s once and passes it into word-timestamp transcription",
+  async (language, ptScore, enScore) => {
+    const samples = new Float32Array(60 * sampleRate);
+    const inputFeatures = { dispose: vi.fn() };
+    const logits = {
+      ort_tensor: {
+        getData: vi.fn().mockResolvedValue([100, 0, ptScore, enScore]),
+      },
+      dispose: vi.fn(),
+    };
+    vi.stubGlobal("navigator", {});
+    stubs.blob.mockResolvedValue(new Blob(["{}"]));
+    stubs.extract.mockResolvedValue({ input_features: inputFeatures });
+    stubs.forward.mockResolvedValue({ logits });
+    stubs.model.mockResolvedValue({
+      generate: stubs.generate,
+      forward: stubs.forward,
+      generation_config: {
+        decoder_start_token_id: 1,
+        lang_to_id: { "<|pt|>": 2, "<|en|>": 3 },
+      },
+    });
+    stubs.recognize.mockResolvedValue({
+      chunks: [{ text: " Example", timestamp: [1, 2] }],
+    });
+
+    await transcribe(
+      {
+        samples,
+        language: "auto",
+        model: "small",
+        verify: false,
+        inference: { threads: 1, allowWebGPU: false },
+      },
+      vi.fn(),
+    );
+    expect(stubs.extract).toHaveBeenCalledOnce();
+    expect(stubs.extract.mock.calls[0][0].length).toBe(30 * sampleRate);
+    expect(stubs.forward).toHaveBeenCalledExactlyOnceWith({
+      input_features: inputFeatures,
+      decoder_input_ids: expect.objectContaining({
+        type: "int64",
+        data: [1n],
+        dims: [1, 1],
+      }),
+    });
+    expect(stubs.recognize).toHaveBeenCalledWith(
+      samples,
+      expect.objectContaining({
+        language,
+        task: "transcribe",
+        return_timestamps: "word",
+      }),
+    );
+    expect(inputFeatures.dispose).toHaveBeenCalledOnce();
+    expect(stubs.disposeStart).toHaveBeenCalledOnce();
+    expect(logits.dispose).toHaveBeenCalledOnce();
+  },
+);
 
 it("reports the completed Whisper windows while preserving word timestamps", async () => {
   const model = { generate: stubs.generate };

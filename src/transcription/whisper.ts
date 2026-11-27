@@ -1,5 +1,6 @@
 import {
   AutomaticSpeechRecognitionPipeline,
+  Tensor,
   WhisperFeatureExtractor,
   WhisperForConditionalGeneration,
   WhisperProcessor,
@@ -15,6 +16,54 @@ import type { Progress, TimedWord, TranscriptionRequest } from "./types";
 
 const chunkSeconds = 28;
 const strideSeconds = 4;
+const languageProbeSamples = 30 * sampleRate;
+
+async function detectLanguage(
+  samples: Float32Array,
+  extractor: WhisperFeatureExtractor,
+  model: Pick<WhisperForConditionalGeneration, "generation_config" | "forward">,
+) {
+  const config = model.generation_config as
+    | (NonNullable<typeof model.generation_config> & {
+        lang_to_id?: Record<string, number>;
+      })
+    | null;
+  if (!config?.lang_to_id) throw new Error("Missing Whisper language tokens.");
+  const { input_features } = await extractor(
+    samples.subarray(0, languageProbeSamples),
+  );
+  const start = new Tensor(
+    "int64",
+    [BigInt(config.decoder_start_token_id)],
+    [1, 1],
+  );
+  let outputs: Record<string, Tensor> | undefined;
+  try {
+    // Whisper predicts a language token immediately after the start token.
+    const prediction: Record<string, Tensor> = await model.forward({
+      input_features,
+      decoder_input_ids: start,
+    });
+    outputs = prediction;
+    const logits = await prediction.logits.ort_tensor.getData();
+    let bestToken = "";
+    let bestScore = -Infinity;
+    for (const [token, id] of Object.entries(config.lang_to_id)) {
+      const score = Number(logits[id]);
+      if (score > bestScore) {
+        bestScore = score;
+        bestToken = token;
+      }
+    }
+    if (!bestToken)
+      throw new Error("Whisper could not identify the recording language.");
+    return bestToken.slice(2, -2);
+  } finally {
+    input_features.dispose();
+    start.dispose();
+    for (const tensor of Object.values(outputs ?? {})) tensor.dispose();
+  }
+}
 
 export async function transcribe(
   { samples, language, inference, model: variant }: TranscriptionRequest,
@@ -82,11 +131,12 @@ export async function transcribe(
         WhisperForConditionalGeneration.from_pretrained(whisper.id, options),
       ]);
     const tokenizer = new WhisperTokenizer(tokenizerJson, tokenizerConfig);
+    const extractor = new WhisperFeatureExtractor(preprocessor);
     const processor = new WhisperProcessor(
       preprocessor,
       {
         tokenizer,
-        feature_extractor: new WhisperFeatureExtractor(preprocessor),
+        feature_extractor: extractor,
       },
       null,
     );
@@ -114,6 +164,10 @@ export async function transcribe(
       return result;
     };
     try {
+      const spokenLanguage =
+        language === "auto"
+          ? await detectLanguage(samples, extractor, model)
+          : language;
       update({ phase: "transcribing", fraction: 0 });
       const result: {
         chunks?: { text: string; timestamp: [number, number | null] }[];
@@ -121,7 +175,7 @@ export async function transcribe(
         chunk_length_s: chunkSeconds,
         stride_length_s: strideSeconds,
         return_timestamps: "word",
-        language: language === "auto" ? undefined : language,
+        language: spokenLanguage,
         task: "transcribe",
       });
       return (result.chunks ?? []).flatMap(

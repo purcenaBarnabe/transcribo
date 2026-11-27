@@ -10,6 +10,8 @@ The interface opens in Brazilian Portuguese by default. Use **English** in the h
 2. Click **Transcribe**. On first use, confirm the model download. The browser keeps the models for later visits.
 3. Read, copy, or download the full timestamped text. Open **Review speaker turns** to play from a timestamp or edit the text and speaker labels. Check suggested names and roles against the recording. Turn on **Check with a second model** in **Options** to see alternate wording.
 
+Automatic detection listens to up to the first 30 seconds and uses the detected language throughout the transcription. Select the spoken language directly if the recording begins with prolonged silence or a different language.
+
 The app accepts recordings up to 512 MB and two hours, subject to device memory and the browser’s codec support. Try a current desktop browser for longer recordings. Speaker labels and overlapping speech are estimates you can review in the editor.
 
 ## How transcription works
