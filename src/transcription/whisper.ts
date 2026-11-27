@@ -72,7 +72,13 @@ export async function transcribe(
   env.allowLocalModels = false;
   env.useBrowserCache = true;
   const whisper = whisperModels[variant];
-  const useWebGPU = inference.allowWebGPU && "gpu" in navigator;
+  const { gpu } = navigator as Navigator & {
+    gpu?: { requestAdapter(): Promise<unknown> };
+  };
+  // Browsers can expose the API even when no adapter is available.
+  const useWebGPU =
+    inference.allowWebGPU &&
+    Boolean(await gpu?.requestAdapter().catch(() => null));
   const wasm = env.backends.onnx?.wasm;
   if (wasm) {
     wasm.numThreads = inference.threads;

@@ -62,8 +62,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("opens the cached pinned components without probing the mutable model branch", async () => {
-  vi.stubGlobal("navigator", { hardwareConcurrency: 4, gpu: {} });
+it("opens the pinned components on the CPU when WebGPU has no adapter", async () => {
+  const requestAdapter = vi.fn().mockResolvedValue(null);
+  vi.stubGlobal("navigator", { gpu: { requestAdapter } });
   stubs.blob.mockResolvedValue(new Blob(["{}"]));
   stubs.model.mockResolvedValue({ generate: stubs.generate });
   stubs.recognize.mockResolvedValue({
@@ -77,11 +78,12 @@ it("opens the cached pinned components without probing the mutable model branch"
         language: "pt",
         model: "large",
         verify: false,
-        inference: { threads: 1, allowWebGPU: false },
+        inference: { threads: 1, allowWebGPU: true },
       },
       vi.fn(),
     ),
   ).resolves.toEqual([{ text: " Audiência", start: 0.6, end: 0.91 }]);
+  expect(requestAdapter).toHaveBeenCalledOnce();
   expect(stubs.model).toHaveBeenCalledWith(
     whisperModels.large.id,
     expect.objectContaining({
