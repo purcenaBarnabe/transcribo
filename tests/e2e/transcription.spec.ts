@@ -242,6 +242,20 @@ test.describe("mobile transcription", () => {
   const { viewport, userAgent, isMobile, hasTouch } = devices["Pixel 7"];
   test.use({ viewport, userAgent, isMobile, hasTouch });
 
+  test("shows the automatic model and remembers the explicit quality choice", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const model = page.getByRole("combobox", { name: "Modelo de transcrição" });
+    await expect(model.locator("option:checked")).toHaveText(
+      "Automático (Leve)",
+    );
+    await model.selectOption("large");
+    await page.reload();
+    await expect(model).toHaveValue("large");
+    await expect(model.locator("option:checked")).toHaveText("Alta precisão");
+  });
+
   test("mixes stereo audio, budgets inference, and announces completion", async ({
     page,
     context,

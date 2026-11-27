@@ -23,6 +23,7 @@ import {
 
 const supportedExtensions =
   /\.(aac|aif[fc]?|flac|m4[av]|mkv|mov|mp[34]|og[ag]|opus|wav|webm)$/i;
+type ModelChoice = "auto" | WhisperVariant;
 
 function initialLocale(): Locale {
   try {
@@ -30,6 +31,15 @@ function initialLocale(): Locale {
     return saved === "en" ? "en" : "pt";
   } catch {
     return "pt";
+  }
+}
+
+function initialModelChoice(): ModelChoice {
+  try {
+    const saved = localStorage.getItem("transcribo-model");
+    return saved === "large" || saved === "small" ? saved : "auto";
+  } catch {
+    return "auto";
   }
 }
 
@@ -58,9 +68,7 @@ export function App() {
   const [fileError, setFileError] = useState<"errorType" | "errorSize">();
   const [dragging, setDragging] = useState(false);
   const [language, setLanguage] = useState<Language>("auto");
-  const [modelChoice, setModelChoice] = useState<"auto" | WhisperVariant>(
-    "auto",
-  );
+  const [modelChoice, setModelChoice] = useState<ModelChoice>("auto");
   const [verify, setVerify] = useState(false);
   const [speakerCount, setSpeakerCount] = useState<number>();
   const [modelCache, setModelCache] = useState<{
@@ -74,9 +82,14 @@ export function App() {
   const busy = job.status === "decoding" || job.status === "running";
   const screenAwake = useScreenWakeLock(busy);
   const missingBytes = modelCache?.bytes ?? null;
+  const automaticModelLabel =
+    modelChoice === "auto" && modelCache
+      ? `${copy.autoModel} (${modelCache.model === "large" ? copy.accurateModel : copy.mobileModel})`
+      : copy.autoModel;
 
   useEffect(() => {
     setLocale(initialLocale());
+    setModelChoice(initialModelChoice());
   }, []);
 
   useEffect(() => {
@@ -89,6 +102,16 @@ export function App() {
       localStorage.setItem("transcribo-language", next);
     } catch {
       // Locale remains available for this page if browser storage is restricted.
+    }
+  }
+
+  function changeModelChoice(next: ModelChoice) {
+    setModelCache(null);
+    setModelChoice(next);
+    try {
+      localStorage.setItem("transcribo-model", next);
+    } catch {
+      // The choice remains available for this page if storage is restricted.
     }
   }
 
@@ -348,6 +371,29 @@ export function App() {
                     <ChevronDown size={16} aria-hidden="true" />
                   </span>
                 </label>
+                <div>
+                  <label>
+                    <span className="field-label">{copy.model}</span>
+                    <span className="select-wrap">
+                      <select
+                        value={modelChoice}
+                        disabled={busy}
+                        aria-describedby="model-hint"
+                        onChange={(event) =>
+                          changeModelChoice(event.target.value as ModelChoice)
+                        }
+                      >
+                        <option value="auto">{automaticModelLabel}</option>
+                        <option value="small">{copy.mobileModel}</option>
+                        <option value="large">{copy.accurateModel}</option>
+                      </select>
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </span>
+                  </label>
+                  <p id="model-hint" className="field-hint">
+                    {copy.modelHint}
+                  </p>
+                </div>
                 <details className="options">
                   <summary>{copy.options}</summary>
                   <div className="option-controls">
@@ -375,30 +421,6 @@ export function App() {
                         ))}
                       </select>
                     </label>
-                    <div>
-                      <label className="field-label" htmlFor="model-choice">
-                        {copy.model}
-                      </label>
-                      <select
-                        id="model-choice"
-                        value={modelChoice}
-                        disabled={busy}
-                        aria-describedby="model-hint"
-                        onChange={(event) => {
-                          setModelCache(null);
-                          setModelChoice(
-                            event.target.value as typeof modelChoice,
-                          );
-                        }}
-                      >
-                        <option value="auto">{copy.autoModel}</option>
-                        <option value="small">{copy.mobileModel}</option>
-                        <option value="large">{copy.accurateModel}</option>
-                      </select>
-                      <small id="model-hint" className="field-hint">
-                        {copy.autoModelHint}
-                      </small>
-                    </div>
                     <label className="verify-control">
                       <input
                         type="checkbox"
