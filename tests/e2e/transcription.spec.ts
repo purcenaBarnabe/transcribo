@@ -1,21 +1,27 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-function recording() {
+function recording(channels = 1) {
   const frames = 16_000 * 3;
-  const data = Buffer.alloc(44 + frames * 2);
+  const data = Buffer.alloc(44 + frames * channels * 2);
   data.write("RIFF", 0);
   data.writeUInt32LE(data.length - 8, 4);
   data.write("WAVEfmt ", 8);
   data.writeUInt32LE(16, 16);
   data.writeUInt16LE(1, 20);
-  data.writeUInt16LE(1, 22);
+  data.writeUInt16LE(channels, 22);
   data.writeUInt32LE(16_000, 24);
-  data.writeUInt32LE(32_000, 28);
-  data.writeUInt16LE(2, 32);
+  data.writeUInt32LE(32_000 * channels, 28);
+  data.writeUInt16LE(2 * channels, 32);
   data.writeUInt16LE(16, 34);
   data.write("data", 36);
-  data.writeUInt32LE(frames * 2, 40);
+  data.writeUInt32LE(frames * channels * 2, 40);
+  if (channels === 2) {
+    for (let index = 44; index < data.length; index += 4) {
+      data.writeInt16LE(8192, index);
+      data.writeInt16LE(24576, index + 2);
+    }
+  }
   return { name: "example.wav", mimeType: "audio/wav", buffer: data };
 }
 
@@ -23,11 +29,13 @@ async function chooseRecording(page: Page) {
   await page.locator("input[type=file]").setInputFiles(recording());
 }
 
+const workerScript = /\/assets\/transcription\.worker-.*\.js$/;
+
 test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1:4173)/, (route) =>
     route.abort(),
   );
-  await context.route(/\/assets\/transcription\.worker-.*\.js$/, (route) =>
+  await context.route(workerScript, (route) =>
     route.fulfill({
       contentType: "text/javascript",
       headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
@@ -174,4 +182,64 @@ test("rejects unsupported input and can cancel a running worker", async ({
   await expect(
     page.getByRole("heading", { name: "Transcrição", exact: true }),
   ).toHaveCount(0);
+});
+
+test.describe("mobile transcription", () => {
+  const { viewport, userAgent, isMobile, hasTouch } = devices["Pixel 7"];
+  test.use({ viewport, userAgent, isMobile, hasTouch });
+
+  test("mixes stereo audio, budgets inference, and announces completion", async ({
+    page,
+    context,
+  }) => {
+    await context.unroute(workerScript);
+    await context.route(/\/assets\/recognition\.worker-.*\.js$/, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
+        body: `
+          self.onmessage = ({data}) => {
+            const { samples, inference, model } = data;
+            if (model !== "small" || inference.threads !== 1 || inference.allowWebGPU ||
+                samples.length !== 48000 || Math.abs(samples[16000] - 0.5) > 0.0001) {
+              self.postMessage({ type: "error", message: "Unexpected audio or inference budget." });
+              return;
+            }
+            self.postMessage({ type: "progress", progress: { phase: "transcribing" } });
+            setTimeout(() => self.postMessage({
+              type: "recognized", samples,
+              words: [{ start: 0, end: 1, text: "Gravação de teste." }]
+            }, [samples.buffer]), 500);
+          };
+        `,
+      }),
+    );
+    await context.route(/\/assets\/speakers-.*\.js$/, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `
+          export async function detectSpeakers({samples}) {
+            if (samples.length !== 48000 || Math.abs(samples[16000] - 0.5) > 0.0001) {
+              throw new Error("Audio transfer failed.");
+            }
+            return [{ start: 0, end: 1, speaker: 0 }];
+          }
+        `,
+      }),
+    );
+
+    await page.goto("/");
+    await page.locator("input[type=file]").setInputFiles(recording(2));
+    await page
+      .getByRole("button", { name: "Transcrever", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Baixar e transcrever" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Transcrevendo" }),
+    ).toContainText("Etapa 2 de 3");
+    await expect(page.getByRole("status")).toHaveText("Transcrição concluída");
+    await expect(page.locator(".transcript-text")).toContainText(
+      "[00:00] Locutor 1 Gravação de teste.",
+    );
+  });
 });

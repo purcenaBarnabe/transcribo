@@ -15,7 +15,7 @@ async function pack(url: string, filename: string) {
 }
 
 export async function detectSpeakers(
-  { samples, speakerCount }: TranscriptionRequest,
+  { samples, speakerCount, verify }: TranscriptionRequest,
   update: (progress: Progress) => void,
 ) {
   update({ phase: "loading", model: "diarization" });
@@ -34,8 +34,11 @@ export async function detectSpeakers(
   });
   try {
     update({ phase: "speakers" });
-    // Sherpaw transfers the input to its worker, so retain the original for verification.
-    return await diarizer.diarize(samples.slice(), sampleRate);
+    // Sherpaw transfers the input. Keep a copy only when a second pass needs it.
+    return await diarizer.diarize(
+      verify ? samples.slice() : samples,
+      sampleRate,
+    );
   } finally {
     diarizer.dispose();
   }

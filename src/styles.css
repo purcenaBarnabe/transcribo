@@ -404,7 +404,7 @@ summary:hover {
 
 .option-controls {
   display: flex;
-  align-items: end;
+  align-items: start;
   flex-wrap: wrap;
   gap: 16px 24px;
   padding-block: 8px 4px;
@@ -437,18 +437,54 @@ summary:hover {
   font-size: 0.875rem;
 }
 
-.progress > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 5px;
-  font-weight: 650;
+.progress {
+  padding: 10px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--paper);
 }
 
-progress {
-  display: block;
-  width: 100%;
-  height: 10px;
+.progress-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+}
+
+.progress-heading span,
+.progress-download {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.progress-stages,
+.progress-download {
+  display: flex;
+  gap: 5px;
+}
+
+.progress-stages span {
+  flex: 1;
+  height: 5px;
+  background: var(--line);
+}
+
+.progress-stages [data-reached="true"] {
+  background: var(--blue);
+}
+
+.progress-download {
+  margin-top: 8px;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-download progress {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
   accent-color: var(--blue);
 }
 
@@ -607,6 +643,19 @@ progress {
   margin: 0;
   font-size: inherit;
   scroll-margin-top: 16px;
+}
+
+.transcript-complete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: #285b43;
+  font-size: 0.875rem;
+}
+
+.transcript-complete svg {
+  flex-shrink: 0;
 }
 
 .transcript-controls {

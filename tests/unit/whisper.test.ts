@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { whisperAsset, whisperModel } from "../../src/transcription/assets";
+import { whisperAsset, whisperModels } from "../../src/transcription/assets";
 import { transcribe } from "../../src/transcription/whisper";
 
 const stubs = vi.hoisted(() => ({
@@ -7,6 +7,14 @@ const stubs = vi.hoisted(() => ({
   model: vi.fn(),
   dispose: vi.fn(),
   recognize: vi.fn(),
+  wasm: {},
+}));
+
+vi.mock("onnxruntime-web/ort-wasm-simd-threaded.mjs?url", () => ({
+  default: "/assets/cpu.mjs",
+}));
+vi.mock("onnxruntime-web/ort-wasm-simd-threaded.wasm?url", () => ({
+  default: "/assets/cpu.wasm",
 }));
 
 vi.mock("../../src/transcription/assets", async (original) => ({
@@ -15,7 +23,7 @@ vi.mock("../../src/transcription/assets", async (original) => ({
 }));
 
 vi.mock("@huggingface/transformers", () => ({
-  env: { backends: {} },
+  env: { backends: { onnx: { wasm: stubs.wasm } } },
   WhisperTokenizer: class {},
   WhisperFeatureExtractor: class {},
   WhisperProcessor: class {},
@@ -36,19 +44,28 @@ afterEach(() => {
 });
 
 it("opens the cached pinned components without probing the mutable model branch", async () => {
-  vi.stubGlobal("navigator", { hardwareConcurrency: 4 });
+  vi.stubGlobal("navigator", { hardwareConcurrency: 4, gpu: {} });
   stubs.blob.mockResolvedValue(new Blob(["{}"]));
   stubs.recognize.mockResolvedValue({
     chunks: [{ text: " Audiência", timestamp: [0.6, 0.91] }],
   });
   const samples = new Float32Array(128);
   await expect(
-    transcribe({ samples, language: "pt", verify: false }, vi.fn()),
+    transcribe(
+      {
+        samples,
+        language: "pt",
+        model: "large",
+        verify: false,
+        inference: { threads: 1, allowWebGPU: false },
+      },
+      vi.fn(),
+    ),
   ).resolves.toEqual([{ text: " Audiência", start: 0.6, end: 0.91 }]);
   expect(stubs.model).toHaveBeenCalledWith(
-    whisperModel.id,
+    whisperModels.large.id,
     expect.objectContaining({
-      revision: whisperModel.revision,
+      revision: whisperModels.large.revision,
       dtype: "q4",
       device: "wasm",
     }),
@@ -58,7 +75,7 @@ it("opens the cached pinned components without probing the mutable model branch"
     "tokenizer_config.json",
     "preprocessor_config.json",
   ]) {
-    expect(stubs.blob).toHaveBeenCalledWith(whisperAsset(file));
+    expect(stubs.blob).toHaveBeenCalledWith(whisperAsset("large", file));
   }
   expect(stubs.recognize).toHaveBeenCalledWith(
     samples,
@@ -69,4 +86,8 @@ it("opens the cached pinned components without probing the mutable model branch"
     }),
   );
   expect(stubs.dispose).toHaveBeenCalledOnce();
+  expect(stubs.wasm).toMatchObject({
+    numThreads: 1,
+    wasmPaths: { mjs: "/assets/cpu.mjs", wasm: "/assets/cpu.wasm" },
+  });
 });

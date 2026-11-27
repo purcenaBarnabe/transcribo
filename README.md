@@ -69,11 +69,11 @@ flowchart TB
 - **In browser storage.** The browser can reuse app files, model files, runtimes, and your language preference on later visits.
 - **On servers.** Cloudflare Pages hosts the app and its bundled runtimes. Hugging Face hosts the public model files, and jsDelivr supplies a pinned ONNX runtime when required. Those hosts receive requests for public assets.
 
-First setup downloads about 805 MB of model weights. The optional second pass adds about 409 MB. Browser storage is specific to the site and browser profile. After the app and models have been cached, you can use them offline. Clearing site storage also removes the cached models.
+First setup downloads about 294 MB of model weights on phones and 805 MB on desktop. Automatic mode uses Whisper Small on phones to reduce memory use. You can choose **Lightweight** or **High accuracy** in **Options**. The optional second pass adds about 409 MB. Browser storage is specific to the site and browser profile. After the app and models have been cached, you can use them offline. Clearing site storage also removes the cached models.
 
 | Purpose           | Model                                                                                                                                                                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Transcription     | [Whisper Large V3 Turbo with word timestamps](https://huggingface.co/onnx-community/whisper-large-v3-turbo_timestamped)                                                                                                                        |
+| Transcription     | [Whisper Large V3 Turbo](https://huggingface.co/onnx-community/whisper-large-v3-turbo_timestamped) or [Whisper Small](https://huggingface.co/onnx-community/whisper-small_timestamped), both with word timestamps                              |
 | Alternate wording | [Parakeet TDT 0.6B v3](https://huggingface.co/efederici/parakeet-tdt-0.6b-v3-onnx-int4)                                                                                                                                                        |
 | Speaker turns     | [Pyannote Segmentation 3.0](https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0) and [ERes2Net](https://huggingface.co/onemira/eres2net-base-3dspeaker-onnx) via [Sherpa-ONNX WASM](https://github.com/sumimakito/sherpaw) |
 

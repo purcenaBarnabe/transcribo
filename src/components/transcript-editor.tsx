@@ -1,6 +1,7 @@
 import {
   AudioLines,
   Check,
+  CheckCircle2,
   Clipboard,
   Download,
   Pencil,
@@ -98,9 +99,24 @@ export function TranscriptEditor({ file, source, copy }: Props) {
   return (
     <section className="transcript" aria-labelledby="transcript-title">
       <header className="transcript-header">
-        <h2 id="transcript-title" ref={heading} tabIndex={-1}>
-          {copy.transcript}
-        </h2>
+        <div>
+          <h2
+            id="transcript-title"
+            ref={heading}
+            tabIndex={-1}
+            aria-describedby="transcript-complete"
+          >
+            {copy.transcript}
+          </h2>
+          <p
+            id="transcript-complete"
+            className="transcript-complete"
+            role="status"
+          >
+            <CheckCircle2 size={18} aria-hidden="true" />
+            {copy.complete}
+          </p>
+        </div>
         {turns.length > 0 && (
           <div className="actions">
             <button

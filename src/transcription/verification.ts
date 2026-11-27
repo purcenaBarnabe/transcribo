@@ -1,20 +1,17 @@
 import { fromUrls } from "parakeet.js";
 import { modelBlob, parakeetModels } from "./assets";
 import { sampleRate } from "./types";
-import type { Progress, TimedWord } from "./types";
+import type { InferenceBudget, Progress, TimedWord } from "./types";
 
 export async function verifyWords(
   samples: Float32Array,
+  inference: InferenceBudget,
   update: (progress: Progress) => void,
 ): Promise<TimedWord[]> {
   const urls: string[] = [];
   try {
-    for (const [index, remote] of parakeetModels.entries()) {
-      update({
-        phase: "loading",
-        model: "parakeet",
-        fraction: index / parakeetModels.length,
-      });
+    update({ phase: "loading", model: "parakeet" });
+    for (const remote of parakeetModels) {
       urls.push(URL.createObjectURL(await modelBlob(remote)));
     }
     const [encoderUrl, decoderUrl, tokenizerUrl] = urls;
@@ -24,9 +21,7 @@ export async function verifyWords(
       tokenizerUrl,
       backend: "wasm",
       nMels: 128,
-      cpuThreads: globalThis.crossOriginIsolated
-        ? Math.min(4, navigator.hardwareConcurrency || 1)
-        : 1,
+      cpuThreads: inference.threads,
     });
     update({ phase: "verifying" });
     const result = await model.transcribeLongAudio(samples, sampleRate, {

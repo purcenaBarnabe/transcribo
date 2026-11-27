@@ -15,8 +15,11 @@ import { translations } from "./copy";
 import type { Copy, Locale } from "./copy";
 import { missingModelBytes } from "./transcription/assets";
 import { maxFileBytes } from "./transcription/types";
-import type { Language, Progress } from "./transcription/types";
-import { useTranscription } from "./transcription/use-transcription";
+import type { Language, Progress, WhisperVariant } from "./transcription/types";
+import {
+  isMobileDevice,
+  useTranscription,
+} from "./transcription/use-transcription";
 
 const supportedExtensions =
   /\.(aac|aif[fc]?|flac|m4[av]|mkv|mov|mp[34]|og[ag]|opus|wav|webm)$/i;
@@ -55,14 +58,21 @@ export function App() {
   const [fileError, setFileError] = useState<"errorType" | "errorSize">();
   const [dragging, setDragging] = useState(false);
   const [language, setLanguage] = useState<Language>("auto");
+  const [modelChoice, setModelChoice] = useState<"auto" | WhisperVariant>(
+    "auto",
+  );
   const [verify, setVerify] = useState(false);
   const [speakerCount, setSpeakerCount] = useState<number>();
-  const [missingBytes, setMissingBytes] = useState<number | null>(null);
+  const [modelCache, setModelCache] = useState<{
+    model: WhisperVariant;
+    bytes: number;
+  } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const { job, start, reset } = useTranscription();
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
+  const missingBytes = modelCache?.bytes ?? null;
 
   useEffect(() => {
     setLocale(initialLocale());
@@ -82,14 +92,36 @@ export function App() {
   }
 
   useEffect(() => {
-    let current = true;
-    void missingModelBytes(verify).then((bytes) => {
-      if (current) setMissingBytes(bytes);
-    });
+    if (busy) return;
+    let version = 0;
+    async function refresh() {
+      const request = ++version;
+      const automatic = modelChoice === "auto";
+      let model = automatic
+        ? isMobileDevice()
+          ? "small"
+          : "large"
+        : modelChoice;
+      let bytes = await missingModelBytes(model, verify);
+      // A previously downloaded model can still be used in automatic mode offline.
+      if (automatic && !navigator.onLine && bytes > 0) {
+        const cached = model === "small" ? "large" : "small";
+        if ((await missingModelBytes(cached, verify)) === 0) {
+          model = cached;
+          bytes = 0;
+        }
+      }
+      if (request === version) setModelCache({ model, bytes });
+    }
+    void refresh();
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
     return () => {
-      current = false;
+      version++;
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
     };
-  }, [verify, job.status]);
+  }, [verify, modelChoice, busy]);
 
   function select(selected: File) {
     if (busy) return;
@@ -118,9 +150,14 @@ export function App() {
   }
 
   function run() {
-    if (!file) return;
+    if (!file || !modelCache) return;
     setFileError(undefined);
-    void start(file, { language, verify, speakerCount });
+    void start(file, {
+      language,
+      model: modelCache.model,
+      verify,
+      speakerCount,
+    });
   }
 
   function submit(event: FormEvent) {
@@ -133,7 +170,15 @@ export function App() {
     }
   }
 
-  const fraction = job.status === "running" ? job.progress.fraction : undefined;
+  const progress = job.status === "running" ? job.progress : undefined;
+  const stepCount = verify ? 4 : 3;
+  const step = !progress
+    ? 1
+    : progress.phase === "verifying" || progress.model === "parakeet"
+      ? 4
+      : progress.phase === "speakers" || progress.model === "diarization"
+        ? 3
+        : 2;
 
   return (
     <div className="shell">
@@ -294,7 +339,7 @@ export function App() {
                 <details className="options">
                   <summary>{copy.options}</summary>
                   <div className="option-controls">
-                    <label className="speaker-count">
+                    <label>
                       <span className="field-label">{copy.speakers}</span>
                       <select
                         disabled={busy}
@@ -318,13 +363,37 @@ export function App() {
                         ))}
                       </select>
                     </label>
+                    <div>
+                      <label className="field-label" htmlFor="model-choice">
+                        {copy.model}
+                      </label>
+                      <select
+                        id="model-choice"
+                        value={modelChoice}
+                        disabled={busy}
+                        aria-describedby="model-hint"
+                        onChange={(event) => {
+                          setModelCache(null);
+                          setModelChoice(
+                            event.target.value as typeof modelChoice,
+                          );
+                        }}
+                      >
+                        <option value="auto">{copy.autoModel}</option>
+                        <option value="small">{copy.mobileModel}</option>
+                        <option value="large">{copy.accurateModel}</option>
+                      </select>
+                      <small id="model-hint" className="field-hint">
+                        {copy.autoModelHint}
+                      </small>
+                    </div>
                     <label className="verify-control">
                       <input
                         type="checkbox"
                         checked={verify}
                         disabled={busy}
                         onChange={(event) => {
-                          setMissingBytes(null);
+                          setModelCache(null);
                           setVerify(event.target.checked);
                         }}
                       />
@@ -336,18 +405,28 @@ export function App() {
                   </div>
                 </details>
                 {busy && (
-                  <div className="progress" role="status">
-                    <div>
-                      <span>
-                        {job.status === "decoding"
-                          ? copy.decode
-                          : modelStatus(job.progress, copy)}
-                      </span>
-                      {fraction !== undefined && (
-                        <span>{Math.round(fraction * 100)}%</span>
-                      )}
+                  <div className="progress">
+                    <div className="progress-heading" role="status">
+                      <strong>
+                        {progress ? modelStatus(progress, copy) : copy.decode}
+                      </strong>
+                      <span>{copy.progressStep(step, stepCount)}</span>
                     </div>
-                    <progress max={1} value={fraction} aria-label={copy.busy} />
+                    <div className="progress-stages" aria-hidden="true">
+                      {Array.from({ length: stepCount }, (_, index) => (
+                        <span key={index} data-reached={index < step} />
+                      ))}
+                    </div>
+                    {progress?.fraction !== undefined && (
+                      <div className="progress-download">
+                        <progress
+                          max={1}
+                          value={progress.fraction}
+                          aria-label={copy.downloadProgress}
+                        />
+                        <span>{Math.round(progress.fraction * 100)}%</span>
+                      </div>
+                    )}
                   </div>
                 )}
                 {job.status === "error" && (

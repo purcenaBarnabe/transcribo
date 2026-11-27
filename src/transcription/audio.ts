@@ -2,16 +2,32 @@ import { maxRecordingSeconds, sampleRate } from "./types";
 
 export class RecordingTooLongError extends Error {}
 
-export async function decodeRecording(file: File): Promise<Float32Array> {
+export async function decodeRecording(
+  file: File,
+  signal: AbortSignal,
+): Promise<Float32Array> {
   const context = new OfflineAudioContext(1, 1, sampleRate);
-  const decoded = await context.decodeAudioData(await file.arrayBuffer());
+  const bytes = await file.arrayBuffer();
+  signal.throwIfAborted();
+  const decoded = await context.decodeAudioData(bytes);
+  signal.throwIfAborted();
   if (decoded.duration > maxRecordingSeconds) throw new RecordingTooLongError();
-  if (decoded.numberOfChannels === 1) return decoded.getChannelData(0).slice();
-  const mono = new Float32Array(decoded.length);
+  if (decoded.numberOfChannels === 1) return decoded.getChannelData(0);
+
+  // Average the channels in the browser's offline audio renderer.
+  const mixer = new OfflineAudioContext(1, decoded.length, sampleRate);
+  const source = mixer.createBufferSource();
+  const channels = mixer.createChannelSplitter(decoded.numberOfChannels);
+  const average = mixer.createGain();
+  average.gain.value = 1 / decoded.numberOfChannels;
+  source.buffer = decoded;
+  source.connect(channels);
   for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-    const source = decoded.getChannelData(channel);
-    for (let i = 0; i < source.length; i++)
-      mono[i] += source[i] / decoded.numberOfChannels;
+    channels.connect(average, channel);
   }
-  return mono;
+  average.connect(mixer.destination);
+  source.start();
+  const mono = await mixer.startRendering();
+  signal.throwIfAborted();
+  return mono.getChannelData(0);
 }

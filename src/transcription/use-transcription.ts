@@ -1,11 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { decodeRecording, RecordingTooLongError } from "./audio";
 import type {
+  InferenceBudget,
   Progress,
   Transcript,
   TranscriptionRequest,
   WorkerMessage,
 } from "./types";
+
+export function isMobileDevice() {
+  return (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    matchMedia("(pointer: coarse)").matches
+  );
+}
+
+function inferenceBudget(): InferenceBudget {
+  const mobile = isMobileDevice();
+  const cores = navigator.hardwareConcurrency || 1;
+  return {
+    threads:
+      crossOriginIsolated && !mobile
+        ? Math.min(4, Math.max(1, Math.floor(cores / 2)))
+        : 1,
+    allowWebGPU: !mobile,
+  };
+}
 
 type ErrorKey =
   "errorDecode" | "errorDuration" | "errorRead" | "errorTranscription";
@@ -20,9 +40,12 @@ export function useTranscription() {
   const [job, setJob] = useState<Job>({ status: "idle" });
   const session = useRef(0);
   const active = useRef<Worker | null>(null);
+  const decoding = useRef<AbortController | null>(null);
 
   function stopWorker() {
     session.current++;
+    decoding.current?.abort();
+    decoding.current = null;
     active.current?.terminate();
     active.current = null;
   }
@@ -31,15 +54,17 @@ export function useTranscription() {
 
   async function start(
     file: File,
-    options: Omit<TranscriptionRequest, "samples">,
+    options: Omit<TranscriptionRequest, "samples" | "inference">,
   ) {
     stopWorker();
     const id = session.current;
+    const controller = new AbortController();
+    decoding.current = controller;
     setJob({ status: "decoding" });
 
     let samples: Float32Array;
     try {
-      samples = await decodeRecording(file);
+      samples = await decodeRecording(file, controller.signal);
     } catch (error) {
       if (id === session.current) {
         setJob({
@@ -51,6 +76,8 @@ export function useTranscription() {
         });
       }
       return;
+    } finally {
+      if (decoding.current === controller) decoding.current = null;
     }
 
     if (id !== session.current) return;
@@ -75,14 +102,20 @@ export function useTranscription() {
             : { status: "error", error: "errorTranscription" },
         );
       };
-      worker.onerror = () => {
+      function workerError() {
         if (id === session.current) {
           stopWorker();
           setJob({ status: "error", error: "errorRead" });
         }
-      };
+      }
+      worker.onerror = workerError;
+      worker.onmessageerror = workerError;
       worker.postMessage(
-        { samples, ...options } satisfies TranscriptionRequest,
+        {
+          samples,
+          inference: inferenceBudget(),
+          ...options,
+        } satisfies TranscriptionRequest,
         [samples.buffer as ArrayBuffer],
       );
       setJob({

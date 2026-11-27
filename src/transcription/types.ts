@@ -3,6 +3,7 @@ export const maxFileBytes = 512 * 1024 * 1024;
 export const maxRecordingSeconds = 2 * 60 * 60;
 
 export type Language = "auto" | "en" | "pt";
+export type WhisperVariant = "small" | "large";
 
 export interface TimedWord {
   text: string;
@@ -36,8 +37,15 @@ export type Progress = {
   fraction?: number;
 };
 
+export interface InferenceBudget {
+  threads: number;
+  allowWebGPU: boolean;
+}
+
 export interface TranscriptionRequest {
   samples: Float32Array;
+  inference: InferenceBudget;
+  model: WhisperVariant;
   language: Language;
   verify: boolean;
   speakerCount?: number;

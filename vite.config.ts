@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
 import type { Plugin } from "vite";
 
 const policies = readFileSync(
@@ -17,6 +18,10 @@ const headers = Object.fromEntries(
       const [field, ...value] = line.trim().split(": ");
       return [field, value.join(": ")];
     }),
+);
+
+const transformersRequire = createRequire(
+  createRequire(import.meta.url).resolve("@huggingface/transformers"),
 );
 
 // The optional WebGPU runtime exceeds Pages' 25 MiB limit for a single static file.
@@ -84,6 +89,19 @@ function buildServiceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [react(), buildServiceWorker()],
+  resolve: {
+    alias: ["mjs", "wasm"].map((extension) => {
+      const file = `ort-wasm-simd-threaded.${extension}`;
+      return {
+        find: new RegExp(
+          `^onnxruntime-web/${file.replace(".", "\\.")}(?=\\?|$)`,
+        ),
+        replacement: normalizePath(
+          transformersRequire.resolve(`onnxruntime-web/${file}`),
+        ),
+      };
+    }),
+  },
   worker: { format: "es", plugins: () => [externalizeAsyncify()] },
   server: {
     headers: {

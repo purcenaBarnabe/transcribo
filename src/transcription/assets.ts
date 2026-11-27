@@ -1,13 +1,33 @@
-export const whisperModel = {
-  id: "onnx-community/whisper-large-v3-turbo_timestamped",
-  revision: "b3f77bf9a8c4d5ea3415827033d1ffea7955fd9a",
-};
+import type { WhisperVariant } from "./types";
+
+export const whisperModels = {
+  large: {
+    id: "onnx-community/whisper-large-v3-turbo_timestamped",
+    revision: "b3f77bf9a8c4d5ea3415827033d1ffea7955fd9a",
+    dtype: "q4",
+    weights: {
+      "encoder_model_q4.onnx": 425_003_939,
+      "decoder_model_merged_q4.onnx": 334_207_912,
+    },
+  },
+  small: {
+    id: "onnx-community/whisper-small_timestamped",
+    revision: "65caa70f294b46e1c33ff820aae6b16d048ab818",
+    dtype: "q8",
+    weights: {
+      "encoder_model_quantized.onnx": 92_240_498,
+      "decoder_model_merged_quantized.onnx": 156_795_750,
+    },
+  },
+} as const;
 
 const repo = (id: string, revision: string) =>
   `https://huggingface.co/${id}/resolve/${revision}`;
 
-export const whisperAsset = (file: string) =>
-  `${repo(whisperModel.id, whisperModel.revision)}/${file}`;
+export function whisperAsset(variant: WhisperVariant, file: string) {
+  const { id, revision } = whisperModels[variant];
+  return `${repo(id, revision)}/${file}`;
+}
 
 export const speakerModels = [
   `${repo("csukuangfj/sherpa-onnx-pyannote-segmentation-3-0", "9403a6902bb58e3d5ae8c7e77c3422de279db2e0")}/model.onnx`,
@@ -43,11 +63,14 @@ export async function modelBlob(url: string): Promise<Blob> {
   return blob;
 }
 
-export async function missingModelBytes(verify: boolean) {
-  const whisper = repo(whisperModel.id, whisperModel.revision);
+export async function missingModelBytes(
+  model: WhisperVariant,
+  verify: boolean,
+) {
   const files = [
-    [`${whisper}/onnx/encoder_model_q4.onnx`, 425_003_939],
-    [`${whisper}/onnx/decoder_model_merged_q4.onnx`, 334_207_912],
+    ...Object.entries(whisperModels[model].weights).map(
+      ([file, bytes]) => [whisperAsset(model, `onnx/${file}`), bytes] as const,
+    ),
     [speakerModels[0], 5_992_913],
     [speakerModels[1], 39_000_000],
     ...(verify
