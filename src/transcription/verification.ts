@@ -1,3 +1,6 @@
+import { env } from "onnxruntime-web";
+import wasmModule from "onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs?url";
+import wasmBinary from "onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url";
 import { fromUrls } from "parakeet.js";
 import { modelBlob, parakeetModels } from "./assets";
 import { sampleRate } from "./types";
@@ -11,6 +14,10 @@ export async function verifyWords(
   const urls: string[] = [];
   try {
     update({ phase: "loading", model: "parakeet" });
+    env.wasm.wasmPaths = {
+      mjs: new URL(wasmModule, self.location.origin).href,
+      wasm: new URL(wasmBinary, self.location.origin).href,
+    };
     for (const remote of parakeetModels) {
       urls.push(URL.createObjectURL(await modelBlob(remote)));
     }
