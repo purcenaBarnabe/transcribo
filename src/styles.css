@@ -169,8 +169,6 @@ a {
   flex: none;
   width: 42px;
   height: 42px;
-  border: 1px solid #8091a3;
-  border-radius: var(--radius);
 }
 
 main.frame {

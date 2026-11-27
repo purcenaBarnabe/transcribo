@@ -191,7 +191,7 @@ export function App() {
           <div className="wordmark">
             <img
               className="brand-mark"
-              src="/icon.svg?v=2"
+              src="/icon.svg?v=3"
               width={42}
               height={42}
               alt=""

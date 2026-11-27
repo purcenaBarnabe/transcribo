@@ -48,7 +48,7 @@ function buildServiceWorker(): Plugin {
     apply: (_config, { command, isSsrBuild }) =>
       command === "build" && !isSsrBuild,
     generateBundle(_options, bundle) {
-      const initialFiles = new Set(["/", "/icon.svg?v=2"]);
+      const initialFiles = new Set(["/", "/icon.svg?v=3"]);
       function addImports(file: string) {
         const path = `/${file}`;
         if (initialFiles.has(path)) return;
