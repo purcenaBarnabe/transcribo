@@ -58,6 +58,9 @@ const en = {
   cancel: "Cancel",
   progressStep: (step: number, total: number) => `Step ${step} of ${total}`,
   downloadProgress: "Model download",
+  transcriptionProgress: "Speech recognition progress",
+  screenAwake: "The screen will stay on while this tab is in view.",
+  keepScreenAwake: "Keep the screen on and this tab in view.",
   ready: "Models available in this browser.",
   setupTitle: "Download transcription models",
   setupText: (amount: string) =>
@@ -168,6 +171,9 @@ const pt: Copy = {
   cancel: "Cancelar",
   progressStep: (step, total) => `Etapa ${step} de ${total}`,
   downloadProgress: "Download dos modelos",
+  transcriptionProgress: "Progresso do reconhecimento de fala",
+  screenAwake: "A tela ficará ligada enquanto esta aba estiver visível.",
+  keepScreenAwake: "Mantenha a tela ligada e esta aba visível.",
   ready: "Modelos disponíveis neste navegador.",
   setupTitle: "Baixar modelos de transcrição",
   setupText: (amount) =>

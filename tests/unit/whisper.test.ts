@@ -5,6 +5,7 @@ import { transcribe } from "../../src/transcription/whisper";
 const stubs = vi.hoisted(() => ({
   blob: vi.fn(),
   model: vi.fn(),
+  generate: vi.fn(),
   dispose: vi.fn(),
   recognize: vi.fn(),
   wasm: {},
@@ -29,8 +30,10 @@ vi.mock("@huggingface/transformers", () => ({
   WhisperProcessor: class {},
   WhisperForConditionalGeneration: { from_pretrained: stubs.model },
   AutomaticSpeechRecognitionPipeline: class {
-    constructor() {
-      return Object.assign(stubs.recognize, { dispose: stubs.dispose });
+    constructor({ model }: { model: { generate: typeof stubs.generate } }) {
+      return Object.assign(stubs.recognize.bind(model), {
+        dispose: stubs.dispose,
+      });
     }
   },
   pipeline: () => {
@@ -46,6 +49,7 @@ afterEach(() => {
 it("opens the cached pinned components without probing the mutable model branch", async () => {
   vi.stubGlobal("navigator", { hardwareConcurrency: 4, gpu: {} });
   stubs.blob.mockResolvedValue(new Blob(["{}"]));
+  stubs.model.mockResolvedValue({ generate: stubs.generate });
   stubs.recognize.mockResolvedValue({
     chunks: [{ text: " Audiência", timestamp: [0.6, 0.91] }],
   });
@@ -90,4 +94,41 @@ it("opens the cached pinned components without probing the mutable model branch"
     numThreads: 1,
     wasmPaths: { mjs: "/assets/cpu.mjs", wasm: "/assets/cpu.wasm" },
   });
+});
+
+it("reports the completed Whisper windows while preserving word timestamps", async () => {
+  const model = { generate: stubs.generate };
+  const samples = new Float32Array(16_000 * 60);
+  const update = vi.fn();
+  vi.stubGlobal("navigator", {});
+  stubs.blob.mockResolvedValue(new Blob(["{}"]));
+  stubs.model.mockResolvedValue(model);
+  stubs.recognize.mockImplementation(async function (this: typeof model) {
+    expect(update).toHaveBeenLastCalledWith({
+      phase: "transcribing",
+      fraction: 0,
+    });
+    for (const fraction of [1 / 3, 2 / 3, 1]) {
+      await this.generate({});
+      expect(update).toHaveBeenLastCalledWith({
+        phase: "transcribing",
+        fraction,
+      });
+    }
+    return { chunks: [{ text: " Test", timestamp: [59, 60] }] };
+  });
+
+  await expect(
+    transcribe(
+      {
+        samples,
+        language: "en",
+        model: "small",
+        verify: false,
+        inference: { threads: 1, allowWebGPU: false },
+      },
+      update,
+    ),
+  ).resolves.toEqual([{ text: " Test", start: 59, end: 60 }]);
+  expect(model.generate).toBe(stubs.generate);
 });

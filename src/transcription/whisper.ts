@@ -10,7 +10,11 @@ import type { ProgressInfo } from "@huggingface/transformers";
 import cpuWasmModule from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
 import cpuWasmBinary from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { modelBlob, whisperAsset, whisperModels } from "./assets";
+import { sampleRate } from "./types";
 import type { Progress, TimedWord, TranscriptionRequest } from "./types";
+
+const chunkSeconds = 28;
+const strideSeconds = 4;
 
 export async function transcribe(
   { samples, language, inference, model: variant }: TranscriptionRequest,
@@ -92,13 +96,30 @@ export async function transcribe(
       tokenizer,
       processor,
     });
+    const chunkSamples = chunkSeconds * sampleRate;
+    const advanceSamples = (chunkSeconds - 2 * strideSeconds) * sampleRate;
+    const chunks =
+      1 +
+      Math.max(0, Math.ceil((samples.length - chunkSamples) / advanceSamples));
+    let completed = 0;
+    // The pinned pipeline calls generate once per window. Keep its existing
+    // timestamp alignment and overlap stitching while reporting those windows.
+    const generate = model.generate;
+    model.generate = async (options) => {
+      const result = await generate.call(model, options);
+      update({
+        phase: "transcribing",
+        fraction: Math.min(++completed / chunks, 1),
+      });
+      return result;
+    };
     try {
-      update({ phase: "transcribing" });
+      update({ phase: "transcribing", fraction: 0 });
       const result: {
         chunks?: { text: string; timestamp: [number, number | null] }[];
       } = await recognizer(samples, {
-        chunk_length_s: 28,
-        stride_length_s: 4,
+        chunk_length_s: chunkSeconds,
+        stride_length_s: strideSeconds,
         return_timestamps: "word",
         language: language === "auto" ? undefined : language,
         task: "transcribe",
@@ -108,6 +129,7 @@ export async function transcribe(
           Number.isFinite(start) ? [{ text, start, end: end ?? start }] : [],
       );
     } finally {
+      model.generate = generate;
       await recognizer.dispose();
     }
   }

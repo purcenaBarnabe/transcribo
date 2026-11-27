@@ -463,13 +463,14 @@ summary:hover {
 }
 
 .progress-heading span,
-.progress-download {
+.progress-meter,
+.progress-hint {
   color: var(--muted);
   font-size: 0.875rem;
 }
 
 .progress-stages,
-.progress-download {
+.progress-meter {
   display: flex;
   gap: 5px;
 }
@@ -484,18 +485,22 @@ summary:hover {
   background: var(--blue);
 }
 
-.progress-download {
+.progress-meter {
   margin-top: 8px;
   align-items: center;
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
 
-.progress-download progress {
+.progress-meter progress {
   flex: 1;
   min-width: 0;
   height: 8px;
   accent-color: var(--blue);
+}
+
+.progress-hint {
+  margin: 8px 0 0;
 }
 
 .notice {

@@ -15,6 +15,7 @@ import type { Copy, Locale } from "./copy";
 import { missingModelBytes } from "./transcription/assets";
 import { maxFileBytes } from "./transcription/types";
 import type { Language, Progress, WhisperVariant } from "./transcription/types";
+import { useScreenWakeLock } from "./transcription/use-screen-wake-lock";
 import {
   isMobileDevice,
   useTranscription,
@@ -71,6 +72,7 @@ export function App() {
   const { job, start, reset } = useTranscription();
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
+  const screenAwake = useScreenWakeLock(busy);
   const missingBytes = modelCache?.bytes ?? null;
 
   useEffect(() => {
@@ -428,15 +430,27 @@ export function App() {
                       ))}
                     </div>
                     {progress?.fraction !== undefined && (
-                      <div className="progress-download">
+                      <div className="progress-meter">
                         <progress
                           max={1}
                           value={progress.fraction}
-                          aria-label={copy.downloadProgress}
+                          aria-label={
+                            progress.phase === "transcribing"
+                              ? copy.transcriptionProgress
+                              : copy.downloadProgress
+                          }
                         />
-                        <span>{Math.round(progress.fraction * 100)}%</span>
+                        <span>
+                          {progress.fraction === 1
+                            ? 100
+                            : Math.min(99, Math.round(progress.fraction * 100))}
+                          %
+                        </span>
                       </div>
                     )}
+                    <p className="progress-hint">
+                      {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
+                    </p>
                   </div>
                 )}
                 {job.status === "error" && (

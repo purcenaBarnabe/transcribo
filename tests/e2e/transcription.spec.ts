@@ -42,7 +42,7 @@ test.beforeEach(async ({ context }) => {
       body: `
         self.onmessage = ({data}) => {
           if (!data.samples.length) return self.postMessage({type: "error", message: "Empty audio"});
-          self.postMessage({ type: "progress", progress: { phase: "transcribing" } });
+          self.postMessage({ type: "progress", progress: { phase: "transcribing", fraction: 0.25 } });
           if (data.language === "auto") return;
           const portuguese = data.language === "pt";
           self.postMessage({
@@ -159,9 +159,38 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
   expect(errors).toEqual([]);
 });
 
-test("rejects unsupported input and can cancel a running worker", async ({
+test("shows progress, reacquires the screen wake lock, and releases it on cancel", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "wakeLock", {
+      value: {
+        async request(type: string) {
+          const sentinel = new EventTarget();
+          const log = (event: string) => {
+            const { dataset } = document.documentElement;
+            dataset.wakeLockEvents = (dataset.wakeLockEvents ?? "") + event;
+          };
+          log(`request:${type} `);
+          const lock = Object.assign(sentinel, {
+            released: false,
+            async release() {
+              if (lock.released) return;
+              lock.released = true;
+              log("release ");
+              sentinel.dispatchEvent(new Event("release"));
+            },
+          });
+          document.addEventListener(
+            "test-release-wake-lock",
+            () => void lock.release(),
+            { once: true },
+          );
+          return lock;
+        },
+      },
+    });
+  });
   await page.goto("/");
   await page.locator("input[type=file]").setInputFiles({
     name: "example.txt",
@@ -175,7 +204,32 @@ test("rejects unsupported input and can cancel a running worker", async ({
   await page.getByRole("button", { name: "Transcrever", exact: true }).click();
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
   await expect(page.getByRole("status")).toContainText("Transcrevendo");
+  await expect(
+    page.getByRole("progressbar", {
+      name: "Progresso do reconhecimento de fala",
+    }),
+  ).toHaveAttribute("value", "0.25");
+  await expect(page.getByText("25%", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("A tela ficará ligada enquanto esta aba estiver visível."),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("test-release-wake-lock"));
+  });
+  await expect(
+    page.getByText("Mantenha a tela ligada e esta aba visível."),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    page.getByText("A tela ficará ligada enquanto esta aba estiver visível."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-wake-lock-events",
+    "request:screen release request:screen release ",
+  );
   await expect(
     page.getByRole("button", { name: "Transcrever", exact: true }),
   ).toBeEnabled();
