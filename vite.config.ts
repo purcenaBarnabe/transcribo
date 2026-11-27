@@ -48,7 +48,7 @@ function buildServiceWorker(): Plugin {
     apply: (_config, { command, isSsrBuild }) =>
       command === "build" && !isSsrBuild,
     generateBundle(_options, bundle) {
-      const initialFiles = new Set(["/", "/icon.svg"]);
+      const initialFiles = new Set(["/", "/icon.svg?v=2"]);
       function addImports(file: string) {
         const path = `/${file}`;
         if (initialFiles.has(path)) return;
@@ -70,6 +70,7 @@ function buildServiceWorker(): Plugin {
       const version = createHash("sha256")
         .update(source)
         .update(readFileSync(new URL("./index.html", import.meta.url)))
+        .update(readFileSync(new URL("./public/icon.svg", import.meta.url)))
         .update(Object.keys(bundle).sort().join("\n"))
         .digest("hex")
         .slice(0, 12);

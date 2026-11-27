@@ -3,7 +3,6 @@ import {
   ChevronDown,
   CodeXml,
   FileAudio2,
-  FileText,
   Globe,
   LockKeyhole,
   Paperclip,
@@ -188,9 +187,13 @@ export function App() {
       <header className="masthead">
         <div className="frame masthead-content">
           <div className="wordmark">
-            <span className="brand-mark">
-              <FileText size={25} aria-hidden="true" />
-            </span>
+            <img
+              className="brand-mark"
+              src="/icon.svg?v=2"
+              width={42}
+              height={42}
+              alt=""
+            />
             <span className="brand-name">Transcribō</span>
           </div>
           <div
@@ -198,7 +201,6 @@ export function App() {
             role="group"
             aria-label={copy.interfaceLanguage}
           >
-            <Globe size={17} aria-hidden="true" />
             <div className="locale-options">
               <button
                 type="button"
@@ -207,17 +209,25 @@ export function App() {
                 aria-pressed={locale === "pt"}
                 onClick={() => changeLocale("pt")}
               >
-                Português
+                <span className="locale-full">Português</span>
+                <span className="locale-short" aria-hidden="true">
+                  PT-BR
+                </span>
               </button>
               <button
                 type="button"
                 lang="en"
+                aria-label="English"
                 aria-pressed={locale === "en"}
                 onClick={() => changeLocale("en")}
               >
-                English
+                <span className="locale-full">English</span>
+                <span className="locale-short" aria-hidden="true">
+                  EN
+                </span>
               </button>
             </div>
+            <Globe className="locale-globe" size={17} aria-hidden="true" />
           </div>
         </div>
       </header>

@@ -2,6 +2,42 @@ import { expect, test } from "@playwright/test";
 
 test.use({ javaScriptEnabled: false });
 
+test("keeps the masthead in one row at narrow widths", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 430, 444, 560, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await page.evaluate(() => {
+      const title = document.querySelector(".brand-name")!;
+      const options = document.querySelector(".locale-options")!;
+      const globe = document.querySelector(".locale-globe")!;
+      const [titleBox, optionsBox, globeBox] = [title, options, globe].map(
+        (element) => element.getBoundingClientRect(),
+      );
+      return {
+        titleFits: title.scrollWidth <= title.clientWidth,
+        sameRow:
+          Math.abs(
+            titleBox.top +
+              titleBox.height / 2 -
+              (optionsBox.top + optionsBox.height / 2),
+          ) < 1,
+        correctOrder:
+          titleBox.right <= optionsBox.left &&
+          optionsBox.right <= globeBox.left &&
+          globeBox.width > 0,
+        pageWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(layout, `Viewport width ${width}px`).toEqual({
+      titleFits: true,
+      sameRow: true,
+      correctOrder: true,
+      pageWidth: width,
+    });
+  }
+});
+
 test("publishes the app content, canonical URL, and share card without JavaScript", async ({
   page,
   request,

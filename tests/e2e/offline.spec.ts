@@ -23,6 +23,18 @@ test("opens the installed site offline without downloading models at launch", as
   await expect(
     page.getByRole("button", { name: "Escolher arquivo" }),
   ).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".brand-mark")
+        .evaluate(
+          (icon) =>
+            icon instanceof HTMLImageElement &&
+            icon.complete &&
+            icon.naturalWidth > 0,
+        ),
+    )
+    .toBe(true);
   await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Recording transcription" }),

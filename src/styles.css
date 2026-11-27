@@ -92,15 +92,23 @@ a {
   min-height: 78px;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 12px;
+  gap: 12px;
   padding-block: 10px;
 }
 
 .locale-control {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 10px;
+}
+
+.locale-short {
+  display: none;
+}
+
+.locale-globe {
+  flex: none;
 }
 
 .locale-options {
@@ -141,12 +149,16 @@ a {
 .wordmark {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 13px;
   font-size: 1.8rem;
   line-height: 1.2;
 }
 
 .brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 700;
@@ -154,13 +166,11 @@ a {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  flex: none;
   width: 42px;
   height: 42px;
   border: 1px solid #8091a3;
   border-radius: var(--radius);
-  color: var(--gold);
 }
 
 main.frame {
@@ -833,32 +843,44 @@ summary:hover {
   }
 }
 
-@media (max-width: 420px) {
-  .frame {
-    width: calc(100% - 24px);
-  }
-
+@media (max-width: 560px) {
   .masthead-content {
     column-gap: 8px;
   }
 
   .wordmark {
-    gap: 8px;
-    font-size: clamp(1.125rem, 6vw, 1.4rem);
+    gap: 7px;
+    font-size: clamp(1.125rem, 5.2vw, 1.6rem);
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
-  .locale-control svg {
-    display: none;
+  .locale-control {
+    gap: 6px;
   }
 
   .locale-control button {
-    padding-inline: 4px;
+    padding-inline: 6px;
     font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .locale-full {
+    display: none;
+  }
+
+  .locale-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 420px) {
+  .frame {
+    width: calc(100% - 24px);
   }
 
   main.frame {

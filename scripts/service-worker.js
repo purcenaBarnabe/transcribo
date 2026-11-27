@@ -38,7 +38,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const localAsset =
-    url.origin === self.location.origin && url.pathname.startsWith("/assets/");
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/assets/") || url.pathname === "/icon.svg");
   const asyncify =
     url.origin === "https://cdn.jsdelivr.net" &&
     url.pathname.endsWith("/ort-wasm-simd-threaded.asyncify.wasm");
