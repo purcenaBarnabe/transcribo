@@ -79,6 +79,22 @@ test("publishes the app content, canonical URL, and share card without JavaScrip
     "content",
     canonical,
   );
+  // Link previews are shared outside Brazil, so the share text stays English.
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+    "content",
+    "en_US",
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    "Transcribo | Audio and video transcription",
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    /speaker turns, timestamps, and TXT export/,
+  );
+  await expect(
+    page.locator('meta[property="og:description"]'),
+  ).not.toHaveAttribute("content", /Transcreva|locutor|dispositivo/);
 
   const appSchema = await page
     .locator('script[type="application/ld+json"]')
@@ -90,7 +106,7 @@ test("publishes the app content, canonical URL, and share card without JavaScrip
     url: canonical,
   });
 
-  const image = new URL("transcribo-preview-v2.png", canonical);
+  const image = new URL("transcribo-preview-v3.png", canonical);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     image.href,
