@@ -352,8 +352,7 @@ textarea {
 
 .primary-button,
 .plain-button,
-.timecode,
-.edit-button {
+.timecode {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -379,8 +378,7 @@ textarea {
 }
 
 .plain-button:hover:not(:disabled),
-.timecode:hover,
-.edit-button:hover {
+.timecode:hover {
   background: var(--band);
 }
 
@@ -760,14 +758,10 @@ summary:hover {
   background: var(--paper);
 }
 
-.timecode,
-.edit-button {
+.timecode {
   min-height: 32px;
   padding: 4px 8px;
   font-size: 0.875rem;
-}
-
-.timecode {
   align-self: start;
   font-variant-numeric: tabular-nums;
 }
@@ -778,17 +772,6 @@ summary:hover {
   align-items: center;
   flex-wrap: wrap;
   min-height: 32px;
-}
-
-.turn-heading strong {
-  color: var(--navy);
-  overflow-wrap: anywhere;
-}
-
-.edit-button {
-  margin-left: auto;
-  background: transparent;
-  border-color: transparent;
 }
 
 .turn p {
@@ -805,20 +788,20 @@ summary:hover {
   font-size: 0.875rem;
 }
 
-.turn-editor {
-  display: grid;
-  gap: 7px;
-  margin-top: 6px;
+.turn-heading select {
+  max-width: 100%;
+  font-weight: 650;
+  color: var(--navy);
 }
 
-.turn-editor select {
-  justify-self: start;
-}
-
-.turn-editor textarea {
-  resize: vertical;
+.turn-body textarea {
+  display: block;
   width: 100%;
-  min-height: 60px;
+  margin-top: 6px;
+  field-sizing: content;
+  min-height: 3.25em;
+  max-height: 18em;
+  resize: vertical;
 }
 
 .alternative {

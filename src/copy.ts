@@ -105,8 +105,6 @@ const en = {
   overlap: "Overlapping speech",
   alternative: "Compare wording",
   useAlternative: "Use this wording",
-  edit: "Edit",
-  save: "Save",
   recordingPlayer: "Recording playback",
   replay: "Play from",
   speakerWarning:
@@ -223,8 +221,6 @@ const pt: Copy = {
   overlap: "Falas sobrepostas",
   alternative: "Comparar versões",
   useAlternative: "Usar esta versão",
-  edit: "Editar",
-  save: "Salvar",
   recordingPlayer: "Reprodução da gravação",
   replay: "Reproduzir a partir de",
   speakerWarning:

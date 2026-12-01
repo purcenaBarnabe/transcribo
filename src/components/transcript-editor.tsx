@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clipboard,
   Download,
-  Pencil,
   Play,
   Plus,
 } from "lucide-react";
@@ -28,7 +27,6 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
   const [names, setNames] = useState<Record<number, string>>({});
   const [suggestions] = useState(() => suggestSpeakerLabels(source.turns));
   const [view, setView] = useState<"text" | "review">("text");
-  const [editing, setEditing] = useState<number | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
   const [url, setUrl] = useState<string>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -280,60 +278,42 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
                     </button>
                     <div className="turn-body">
                       <div className="turn-heading">
-                        <strong>{label(turn.speaker)}</strong>
+                        <select
+                          aria-label={`${copy.speaker} · ${formatTime(turn.start)}`}
+                          value={turn.speaker ?? ""}
+                          onChange={(event) =>
+                            updateTurn(index, {
+                              speaker:
+                                event.target.value === ""
+                                  ? null
+                                  : Number(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="">{copy.unassigned}</option>
+                          {speakers.map((speaker) => (
+                            <option key={speaker} value={speaker}>
+                              {label(speaker)}
+                            </option>
+                          ))}
+                        </select>
                         {turn.overlap && (
                           <span className="overlap">
                             <AudioLines size={14} /> {copy.overlap}
                           </span>
                         )}
-                        <button
-                          className="edit-button"
-                          type="button"
-                          onClick={() =>
-                            setEditing(editing === index ? null : index)
-                          }
-                        >
-                          {editing === index ? (
-                            <Check size={14} />
-                          ) : (
-                            <Pencil size={14} />
-                          )}
-                          {editing === index ? copy.save : copy.edit}
-                        </button>
                       </div>
-                      {editing === index ? (
-                        <div className="turn-editor">
-                          <select
-                            aria-label={copy.speaker}
-                            value={turn.speaker ?? ""}
-                            onChange={(event) =>
-                              updateTurn(index, {
-                                speaker:
-                                  event.target.value === ""
-                                    ? null
-                                    : Number(event.target.value),
-                              })
-                            }
-                          >
-                            <option value="">{copy.unassigned}</option>
-                            {speakers.map((speaker) => (
-                              <option key={speaker} value={speaker}>
-                                {label(speaker)}
-                              </option>
-                            ))}
-                          </select>
-                          <textarea
-                            aria-label={copy.transcript}
-                            value={turn.text}
-                            rows={Math.max(2, Math.ceil(turn.text.length / 72))}
-                            onChange={(event) =>
-                              updateTurn(index, { text: event.target.value })
-                            }
-                          />
-                        </div>
-                      ) : (
-                        <p>{turn.text}</p>
-                      )}
+                      <textarea
+                        aria-label={`${copy.transcript} · ${formatTime(turn.start)}`}
+                        value={turn.text}
+                        rows={Math.min(
+                          10,
+                          Math.max(2, Math.ceil(turn.text.length / 72)),
+                        )}
+                        onChange={(event) =>
+                          updateTurn(index, { text: event.target.value })
+                        }
+                      />
                       {turn.alternative && (
                         <details className="alternative">
                           <summary>{copy.alternative}</summary>

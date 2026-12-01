@@ -99,14 +99,20 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await expect(page.getByText("Overlapping speech")).toBeVisible();
   await page.getByText("Compare wording").click();
   await page.getByRole("button", { name: "Use this wording" }).click();
-  await expect(page.getByText("The hearing opened.")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Transcript · 00:00" }),
+  ).toHaveValue("The hearing opened.");
 
   await page.getByText("Edit speaker names").click();
   await expect(page.getByLabel("Speaker 1", { exact: true })).toHaveValue(
     "Alex Morgan",
   );
   await page.getByLabel("Speaker 1", { exact: true }).fill("Court clerk");
-  await expect(page.getByText("Court clerk", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("combobox", { name: "Speaker · 00:00" })
+      .locator("option:checked"),
+  ).toHaveText("Court clerk");
   await page.getByRole("button", { name: "Full text" }).click();
   await expect(fullText).toContainText("[00:00] Court clerk");
   await expect(fullText).toContainText("The hearing opened.");
@@ -134,9 +140,10 @@ test("keeps corrections through rejected files and failed replacements", async (
   await submit.click();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
   await page.getByRole("button", { name: "Review speaker turns" }).click();
-  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
-  const editor = page.getByRole("textbox", { name: "Transcript", exact: true });
+  const editor = page.getByRole("textbox", { name: "Transcript · 00:00" });
   await editor.fill("Corrected wording");
+  const speaker = page.getByRole("combobox", { name: "Speaker · 00:00" });
+  await speaker.selectOption("1");
   const picker = page.locator("input[type=file]");
   await picker.setInputFiles({
     name: "invalid.txt",
@@ -159,6 +166,7 @@ test("keeps corrections through rejected files and failed replacements", async (
   await page.getByRole("button", { name: "Download and transcribe" }).click();
   await expect(page.getByRole("alert")).toContainText("couldn’t be read");
   await expect(editor).toHaveValue("Corrected wording");
+  await expect(speaker).toHaveValue("1");
 });
 
 test("defaults to Brazilian Portuguese and remembers an explicit English preference", async ({
