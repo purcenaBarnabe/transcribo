@@ -19,7 +19,8 @@ const en = {
     "Review the speaker turns and download the transcript as a text file.",
   ],
   privacy: "Privacy",
-  private: "The browser processes the recording and transcript on this device.",
+  private:
+    "The browser downloads the models, then processes the recording and transcript on this device. Your recording and transcript stay on your device.",
   faq: "Frequently asked questions",
   questions: [
     {
@@ -36,6 +37,16 @@ const en = {
       question: "How does Transcribo separate speakers?",
       answer:
         "Transcribo estimates who is speaking and divides the transcript into timestamped turns. You can replay each turn and correct its text or speaker.",
+    },
+    {
+      question: "Which files can I transcribe?",
+      answer:
+        "Choose an audio or video file your browser can open, such as MP3, WAV, M4A, MP4, or WebM. Each recording can be up to two hours long and 512 MB.",
+    },
+    {
+      question: "Can I edit and download the transcript?",
+      answer:
+        "Yes. You can correct the text and speaker for each turn, then copy the transcript or download it as a TXT file with timestamps and speaker names.",
     },
   ],
   source: "Source code",
@@ -135,7 +146,8 @@ const pt: Copy = {
     "Revise as falas e baixe a transcrição em formato TXT.",
   ],
   privacy: "Privacidade",
-  private: "O navegador processa a gravação e a transcrição neste dispositivo.",
+  private:
+    "O navegador baixa os modelos e processa a gravação neste dispositivo. O áudio e a transcrição ficam no seu dispositivo.",
   faq: "Perguntas frequentes",
   questions: [
     {
@@ -152,6 +164,16 @@ const pt: Copy = {
       question: "Como o Transcribo separa as falas?",
       answer:
         "O Transcribo estima quem está falando e separa o texto em trechos com o horário de início de cada fala. Você pode ouvir cada trecho e corrigir o texto ou o locutor.",
+    },
+    {
+      question: "Quais arquivos posso transcrever?",
+      answer:
+        "Escolha um arquivo de áudio ou vídeo que seu navegador consiga abrir, como MP3, WAV, M4A, MP4 ou WebM. Cada gravação pode ter até duas horas e 512 MB.",
+    },
+    {
+      question: "Posso editar e baixar a transcrição?",
+      answer:
+        "Sim. Você pode corrigir o texto e o locutor de cada fala, depois copiar a transcrição ou baixar um arquivo TXT com os horários e nomes dos locutores.",
     },
   ],
   source: "Código-fonte",

@@ -57,6 +57,20 @@ test("publishes the app content, canonical URL, and share card without JavaScrip
   await expect(
     page.getByText("Sim. Depois de baixar", { exact: false }),
   ).toBeVisible();
+  await page
+    .getByText("Quais arquivos posso transcrever?", { exact: true })
+    .click();
+  await expect(
+    page.getByText(/Cada gravação pode ter até duas horas e 512 MB/),
+  ).toBeVisible();
+  await page
+    .getByText("Posso editar e baixar a transcrição?", { exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      /baixar um arquivo TXT com os horários e nomes dos locutores/,
+    ),
+  ).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     canonical,
@@ -71,10 +85,12 @@ test("publishes the app content, canonical URL, and share card without JavaScrip
     .textContent();
   expect(JSON.parse(appSchema!)).toMatchObject({
     "@type": "WebApplication",
+    alternateName: "Transcribō",
+    isAccessibleForFree: true,
     url: canonical,
   });
 
-  const image = new URL("transcribo-preview.png", canonical);
+  const image = new URL("transcribo-preview-v2.png", canonical);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     image.href,
