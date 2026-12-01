@@ -65,7 +65,11 @@ export function buildTurns(
       wordEnd - previous.start <= 24
     ) {
       previous.end = Math.max(previous.end, wordEnd);
-      previous.text += /^[,.;:!?)\]}]/u.test(text) ? text : ` ${text}`;
+      previous.text +=
+        /^[’'](?:clock|s|t|re|ve|ll|d|m)\b/iu.test(text) ||
+        /^[,.;:!?)\]}]/u.test(text)
+          ? text
+          : ` ${text}`;
     } else {
       turns.push({
         speaker,

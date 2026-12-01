@@ -123,6 +123,44 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   );
 });
 
+test("keeps corrections through rejected files and failed replacements", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await chooseRecording(page);
+  await page.getByLabel("Spoken language").selectOption("en");
+  const submit = page.getByRole("button", { name: "Transcribe", exact: true });
+  await submit.click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await page.getByRole("button", { name: "Review speaker turns" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const editor = page.getByRole("textbox", { name: "Transcript", exact: true });
+  await editor.fill("Corrected wording");
+  const picker = page.locator("input[type=file]");
+  await picker.setInputFiles({
+    name: "invalid.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("invalid"),
+  });
+  await expect(submit).toBeDisabled();
+  await page.getByRole("button", { name: "Keep example.wav" }).click();
+  await expect(submit).toBeEnabled();
+  await picker.setInputFiles({
+    name: "broken.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from("invalid"),
+  });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await submit.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await submit.click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await expect(page.getByRole("alert")).toContainText("couldn’t be read");
+  await expect(editor).toHaveValue("Corrected wording");
+});
+
 test("defaults to Brazilian Portuguese and remembers an explicit English preference", async ({
   page,
 }) => {

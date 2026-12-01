@@ -53,6 +53,12 @@ function modelStatus(progress: Progress, copy: Copy) {
 }
 
 function formatSize(bytes: number, locale: Locale) {
+  if (bytes < 1_000_000)
+    return new Intl.NumberFormat(locale, {
+      style: "unit",
+      unit: "kilobyte",
+      maximumFractionDigits: 1,
+    }).format(bytes / 1000);
   const display =
     bytes >= 1_000_000_000 ? bytes / 1_000_000_000 : bytes / 1_000_000;
   return (
@@ -77,7 +83,8 @@ export function App() {
   } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
-  const { job, start, reset } = useTranscription();
+  const dirtyResult = useRef<number | null>(null);
+  const { job, result, start, reset } = useTranscription();
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
   const screenAwake = useScreenWakeLock(busy);
@@ -186,7 +193,13 @@ export function App() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!file || busy || missingBytes === null) return;
+    if (!file || fileError || busy || missingBytes === null) return;
+    if (
+      result &&
+      dirtyResult.current === result.id &&
+      !window.confirm(copy.replaceEdits)
+    )
+      return;
     if (missingBytes > 0) {
       confirmation.current?.showModal();
     } else {
@@ -350,7 +363,16 @@ export function App() {
                   </p>
                   {fileError && (
                     <p className="notice error" role="alert">
-                      {copy[fileError]}
+                      {copy[fileError]}{" "}
+                      {file && (
+                        <button
+                          className="plain-button"
+                          type="button"
+                          onClick={() => setFileError(undefined)}
+                        >
+                          {copy.keepFile(file.name)}
+                        </button>
+                      )}
                     </p>
                   )}
                 </div>
@@ -500,19 +522,25 @@ export function App() {
                   <button
                     className="primary-button"
                     type="submit"
-                    disabled={!file || missingBytes === null}
+                    disabled={!file || !!fileError || missingBytes === null}
                   >
                     {copy.transcribe}
                   </button>
                 )}
               </div>
             </form>
-            {file && job.status === "done" && (
-              <TranscriptEditor
-                file={file}
-                source={job.transcript}
-                copy={copy}
-              />
+            {result && (
+              <div inert={busy}>
+                <TranscriptEditor
+                  key={result.id}
+                  onEdit={() => {
+                    dirtyResult.current = result.id;
+                  }}
+                  file={result.file}
+                  source={result.transcript}
+                  copy={copy}
+                />
+              </div>
             )}
           </div>
           <aside className="guidance" aria-labelledby="guidance-title">

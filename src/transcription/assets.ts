@@ -67,7 +67,17 @@ export async function missingModelBytes(
   model: WhisperVariant,
   verify: boolean,
 ) {
+  const metadata = {
+    "config.json": model === "large" ? 1330 : 2227,
+    "generation_config.json": model === "large" ? 3797 : 3893,
+    "preprocessor_config.json": model === "large" ? 340 : 339,
+    "tokenizer.json": model === "large" ? 2480645 : 2480466,
+    "tokenizer_config.json": model === "large" ? 282843 : 282683,
+  };
   const files = [
+    ...Object.entries(metadata).map(
+      ([file, bytes]) => [whisperAsset(model, file), bytes] as const,
+    ),
     ...Object.entries(whisperModels[model].weights).map(
       ([file, bytes]) => [whisperAsset(model, `onnx/${file}`), bytes] as const,
     ),
@@ -77,6 +87,7 @@ export async function missingModelBytes(
       ? ([
           [parakeetModels[0], 390_929_172],
           [parakeetModels[1], 18_202_004],
+          [parakeetModels[2], 93939],
         ] as const)
       : []),
   ] as const;

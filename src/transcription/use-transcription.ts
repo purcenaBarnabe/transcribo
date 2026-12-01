@@ -33,11 +33,17 @@ type Job =
   | { status: "idle" }
   | { status: "decoding" }
   | { status: "running"; progress: Progress }
-  | { status: "done"; transcript: Transcript }
+  | { status: "done" }
   | { status: "error"; error: ErrorKey };
 
 export function useTranscription() {
   const [job, setJob] = useState<Job>({ status: "idle" });
+  const [result, setResult] = useState<{
+    id: number;
+    file: File;
+    transcript: Transcript;
+  }>();
+  const decodeQueue = useRef(Promise.resolve());
   const session = useRef(0);
   const active = useRef<Worker | null>(null);
   const decoding = useRef<AbortController | null>(null);
@@ -64,7 +70,14 @@ export function useTranscription() {
 
     let samples: Float32Array;
     try {
-      samples = await decodeRecording(file, controller.signal);
+      const pending = decodeQueue.current.then(() =>
+        decodeRecording(file, controller.signal),
+      );
+      decodeQueue.current = pending.then(
+        () => {},
+        () => {},
+      );
+      samples = await pending;
     } catch (error) {
       if (id === session.current) {
         setJob({
@@ -96,9 +109,11 @@ export function useTranscription() {
           return;
         }
         stopWorker();
+        if (data.type === "result")
+          setResult({ id, file, transcript: data.transcript });
         setJob(
           data.type === "result"
-            ? { status: "done", transcript: data.transcript }
+            ? { status: "done" }
             : { status: "error", error: "errorTranscription" },
         );
       };
@@ -133,5 +148,5 @@ export function useTranscription() {
     setJob({ status: "idle" });
   }
 
-  return { job, start, reset };
+  return { job, result, start, reset };
 }

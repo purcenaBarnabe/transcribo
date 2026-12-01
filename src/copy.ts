@@ -1,6 +1,11 @@
 export type Locale = "en" | "pt";
 
 const en = {
+  previous: "Previous",
+  next: "Next",
+  replaceEdits:
+    "Replace your edited transcript when the new transcription finishes?",
+  keepFile: (name: string) => `Keep ${name}`,
   title: "Recording transcription",
   description:
     "Transcribe hearings, statements, and other audio or video recordings with speaker separation.",
@@ -114,6 +119,11 @@ const en = {
 type Copy = typeof en;
 
 const pt: Copy = {
+  previous: "Anterior",
+  next: "Próxima",
+  replaceEdits:
+    "Substituir a transcrição editada quando a nova transcrição terminar?",
+  keepFile: (name) => `Manter ${name}`,
   title: "Transcrição de gravações",
   description:
     "Transcreva audiências, depoimentos e outras gravações de áudio ou vídeo com separação por locutor.",

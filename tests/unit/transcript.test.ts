@@ -27,6 +27,15 @@ describe("speaker turns", () => {
     ]);
   });
 
+  it("joins apostrophe-led word fragments", () => {
+    const words = ["It", "’s", "nine", "o", "'clock."].map((text, i) => ({
+      text,
+      start: i,
+      end: i + 1,
+    }));
+    expect(buildTurns(words, [])[0].text).toBe("It’s nine o'clock.");
+  });
+
   it("flags actual simultaneous speech without flagging sequential speakers", () => {
     const words = [{ text: "Yes.", start: 0, end: 0.75 }];
     expect(
