@@ -23,18 +23,19 @@ test("opens the installed site offline without downloading models at launch", as
   await expect(
     page.getByRole("button", { name: "Escolher arquivo" }),
   ).toBeVisible();
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    "href",
+    "/icon.svg?v=3",
+  );
+  const brand = page.locator(".brand-mark");
+  await expect(brand).toHaveAttribute("src", "/icon.svg?v=3");
   await expect
-    .poll(() =>
-      page
-        .locator(".brand-mark")
-        .evaluate(
-          (icon) =>
-            icon instanceof HTMLImageElement &&
-            icon.complete &&
-            icon.naturalWidth > 0,
-        ),
-    )
-    .toBe(true);
+    .poll(() => brand.evaluate((icon: HTMLImageElement) => icon.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator(".creator-link img")).toHaveJSProperty(
+    "naturalWidth",
+    96,
+  );
   await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Recording transcription" }),

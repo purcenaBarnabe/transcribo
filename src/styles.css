@@ -607,10 +607,15 @@ summary:hover {
   font-size: 0.875rem;
 }
 
+.creator-link,
 .source-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.creator-link img {
+  border-radius: var(--radius);
 }
 
 .setup {

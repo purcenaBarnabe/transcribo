@@ -571,8 +571,14 @@ export function App() {
       </main>
       <footer className="site-footer">
         <div className="frame footer-content">
-          <a href="https://purcena.com" target="_blank" rel="noreferrer">
-            {copy.creator} <span aria-hidden="true">🛰</span>
+          <a
+            className="creator-link"
+            href="https://purcena.com"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {copy.creator}
+            <img src="/purcena-icon.png" width={24} height={24} alt="" />
           </a>
           <a
             className="source-link"
