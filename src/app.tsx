@@ -6,6 +6,7 @@ import {
   Globe,
   LockKeyhole,
   Paperclip,
+  UsersRound,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, DragEvent } from "react";
@@ -101,8 +102,8 @@ export function App() {
   const missingBytes = modelCache?.bytes ?? null;
   const automaticModelLabel =
     modelChoice === "auto" && modelCache
-      ? `${copy.autoModel} (${modelCache.model === "large" ? copy.accurateModel : copy.mobileModel})`
-      : copy.autoModel;
+      ? `${copy.automatic} (${modelCache.model === "large" ? copy.accurateModel : copy.mobileModel})`
+      : copy.automatic;
 
   useEffect(() => {
     setLocale(initialLocale());
@@ -484,15 +485,24 @@ export function App() {
                           }
                         />
                         <span>
-                          <strong>{copy.fastSpeakers}</strong>
+                          <span className="speaker-option-label">
+                            {copy.fastSpeakers}
+                          </span>
                           <small className="field-hint">
                             {copy.fastSpeakersHint}
                           </small>
                         </span>
                       </label>
                       <label className="speaker-count">
-                        <span className="field-label">{copy.speakers}</span>
-                        <span className="select-wrap">
+                        <span className="speaker-option-label">
+                          {copy.speakers}
+                        </span>
+                        <span className="select-wrap speaker-picker">
+                          <UsersRound
+                            className="speaker-picker-icon"
+                            size={16}
+                            aria-hidden="true"
+                          />
                           <select
                             disabled={busy}
                             value={speakerCount ?? ""}
@@ -504,13 +514,13 @@ export function App() {
                               )
                             }
                           >
-                            <option value="">{copy.detect}</option>
+                            <option value="">{copy.automatic}</option>
                             {Array.from(
                               { length: 12 },
                               (_, index) => index + 1,
                             ).map((count) => (
                               <option key={count} value={count}>
-                                {count}
+                                {copy.speakerCount(count)}
                               </option>
                             ))}
                           </select>

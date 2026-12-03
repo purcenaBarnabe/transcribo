@@ -63,13 +63,14 @@ const en = {
   verify: "Check with a second model",
   verifyHint: "Highlights differences in wording for you to review.",
   speakers: "Number of speakers",
-  detect: "Detect automatically",
+  speakerCount: (count: number) =>
+    count === 1 ? "1 speaker" : `${count} speakers`,
   options: "Options",
   fastSpeakers: "Faster speaker detection",
   fastSpeakersHint:
     "Uses fewer analysis windows. Check labels on short replies.",
   model: "Transcription model",
-  autoModel: "Automatic",
+  automatic: "Automatic",
   mobileModel: "Lightweight",
   accurateModel: "High accuracy",
   modelHint: "High accuracy uses more memory and may take longer.",
@@ -201,13 +202,14 @@ const pt: Copy = {
   verify: "Conferir com um segundo modelo",
   verifyHint: "Destaca diferenças de texto para você revisar.",
   speakers: "Número de locutores",
-  detect: "Detectar automaticamente",
+  speakerCount: (count: number) =>
+    count === 1 ? "1 locutor" : `${count} locutores`,
   options: "Opções",
   fastSpeakers: "Detecção rápida de locutores",
   fastSpeakersHint:
     "Usa menos janelas de análise. Confira os locutores das respostas curtas.",
   model: "Modelo de transcrição",
-  autoModel: "Automático",
+  automatic: "Automático",
   mobileModel: "Leve",
   accurateModel: "Alta precisão",
   modelHint: "Alta precisão usa mais memória e pode demorar mais.",

@@ -461,7 +461,10 @@ summary:hover {
   line-height: 1.4;
 }
 
-.option-check strong {
+.speaker-option-label {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.5;
   font-weight: 600;
 }
 
@@ -483,9 +486,33 @@ summary:hover {
   min-width: 0;
 }
 
+.speaker-picker {
+  margin-top: 5px;
+  max-width: 13rem;
+}
+
+.speaker-picker .speaker-picker-icon {
+  left: 12px;
+  right: auto;
+}
+
+.speaker-picker select {
+  min-height: 44px;
+  padding-inline-start: 36px;
+  cursor: pointer;
+}
+
+.speaker-picker select:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+.speaker-picker select:disabled {
+  cursor: default;
+}
+
 @container (min-width: 32rem) {
   .option-controls {
-    grid-template-columns: minmax(0, 1fr) minmax(13rem, 35%);
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
     column-gap: 24px;
   }
 }
