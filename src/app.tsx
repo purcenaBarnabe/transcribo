@@ -86,6 +86,8 @@ export function App() {
   const confirmation = useRef<HTMLDialogElement>(null);
   const dirtyResult = useRef<number | null>(null);
   const { job, result, activeResult, start, reset } = useTranscription();
+  const [expandedResult, setExpandedResult] = useState<number>();
+  const settingsOpen = !result || expandedResult === result.id;
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
   const screenAwake = useScreenWakeLock(busy);
@@ -278,275 +280,308 @@ export function App() {
         </div>
         <div className="workspace">
           <div className="workspace-main">
-            <form
-              className="recording"
-              onSubmit={submit}
-              aria-labelledby="recording-title"
-            >
-              <h2 className="section-heading" id="recording-title">
-                <FileAudio2 size={20} aria-hidden="true" />
-                {copy.recordingDetails}
-              </h2>
-              <div className="recording-fields">
-                <input
-                  ref={picker}
-                  aria-label={copy.file}
-                  type="file"
-                  accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.opus,.mov"
-                  hidden
-                  disabled={busy}
-                  onChange={(event) => {
-                    const selected = event.target.files?.item(0);
-                    if (selected) select(selected);
-                    event.target.value = "";
-                  }}
-                />
-                <div
-                  className="file-field"
-                  role="group"
-                  aria-labelledby="file-label"
-                  aria-describedby="file-formats"
-                >
-                  <span id="file-label" className="field-label">
-                    {copy.file}
-                  </span>
-                  <div
-                    className={`file-slot${file ? " has-file" : ""}${dragging ? " dragging" : ""}`}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      if (!busy) setDragging(true);
-                    }}
-                    onDragLeave={(event) => {
-                      if (
-                        !event.currentTarget.contains(
-                          event.relatedTarget as Node | null,
-                        )
-                      )
-                        setDragging(false);
-                    }}
-                    onDrop={drop}
+            <section className="recording">
+              <h2
+                className={result ? "recording-disclosure" : "section-heading"}
+                id="recording-title"
+              >
+                {result ? (
+                  <button
+                    type="button"
+                    className="section-heading settings-toggle"
+                    aria-expanded={settingsOpen}
+                    aria-controls="recording-settings"
+                    onClick={() =>
+                      setExpandedResult(settingsOpen ? undefined : result.id)
+                    }
                   >
-                    {file ? (
-                      <>
-                        <FileAudio2
-                          className="file-icon"
-                          size={23}
-                          aria-hidden="true"
-                        />
-                        <div className="file-details">
-                          <strong title={file.name}>{file.name}</strong>
-                          <span>{formatSize(file.size, locale)}</span>
-                        </div>
-                        <button
-                          className="plain-button"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => picker.current?.click()}
-                        >
-                          {copy.replace}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          className="plain-button"
-                          type="button"
-                          onClick={() => picker.current?.click()}
-                        >
-                          <Paperclip size={17} aria-hidden="true" />
-                          {copy.choose}
-                        </button>
-                        <span className="file-hint">{copy.drop}</span>
-                      </>
+                    <FileAudio2 size={20} aria-hidden="true" />
+                    {copy.recordingDetails}
+                    <ChevronDown
+                      className="settings-chevron"
+                      size={18}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <>
+                    <FileAudio2 size={20} aria-hidden="true" />
+                    {copy.recordingDetails}
+                  </>
+                )}
+              </h2>
+              <form
+                id="recording-settings"
+                aria-labelledby="recording-title"
+                onSubmit={submit}
+                hidden={!settingsOpen}
+              >
+                <div className="recording-fields">
+                  <input
+                    ref={picker}
+                    aria-label={copy.file}
+                    type="file"
+                    accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.opus,.mov"
+                    hidden
+                    disabled={busy}
+                    onChange={(event) => {
+                      const selected = event.target.files?.item(0);
+                      if (selected) select(selected);
+                      event.target.value = "";
+                    }}
+                  />
+                  <div
+                    className="file-field"
+                    role="group"
+                    aria-labelledby="file-label"
+                    aria-describedby="file-formats"
+                  >
+                    <span id="file-label" className="field-label">
+                      {copy.file}
+                    </span>
+                    <div
+                      className={`file-slot${file ? " has-file" : ""}${dragging ? " dragging" : ""}`}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        if (!busy) setDragging(true);
+                      }}
+                      onDragLeave={(event) => {
+                        if (
+                          !event.currentTarget.contains(
+                            event.relatedTarget as Node | null,
+                          )
+                        )
+                          setDragging(false);
+                      }}
+                      onDrop={drop}
+                    >
+                      {file ? (
+                        <>
+                          <FileAudio2
+                            className="file-icon"
+                            size={23}
+                            aria-hidden="true"
+                          />
+                          <div className="file-details">
+                            <strong title={file.name}>{file.name}</strong>
+                            <span>{formatSize(file.size, locale)}</span>
+                          </div>
+                          <button
+                            className="plain-button"
+                            type="button"
+                            disabled={busy}
+                            onClick={() => picker.current?.click()}
+                          >
+                            {copy.replace}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            className="plain-button"
+                            type="button"
+                            onClick={() => picker.current?.click()}
+                          >
+                            <Paperclip size={17} aria-hidden="true" />
+                            {copy.choose}
+                          </button>
+                          <span className="file-hint">{copy.drop}</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="field-hint" id="file-formats">
+                      {copy.supported}
+                    </p>
+                    {fileError && (
+                      <p className="notice error" role="alert">
+                        {copy[fileError]}{" "}
+                        {file && (
+                          <button
+                            className="plain-button"
+                            type="button"
+                            onClick={() => setFileError(undefined)}
+                          >
+                            {copy.keepFile(file.name)}
+                          </button>
+                        )}
+                      </p>
                     )}
                   </div>
-                  <p className="field-hint" id="file-formats">
-                    {copy.supported}
-                  </p>
-                  {fileError && (
-                    <p className="notice error" role="alert">
-                      {copy[fileError]}{" "}
-                      {file && (
-                        <button
-                          className="plain-button"
-                          type="button"
-                          onClick={() => setFileError(undefined)}
-                        >
-                          {copy.keepFile(file.name)}
-                        </button>
-                      )}
-                    </p>
-                  )}
-                </div>
-                <label className="language-control">
-                  <span className="field-label">{copy.language}</span>
-                  <span className="select-wrap">
-                    <select
-                      value={language}
-                      disabled={busy}
-                      onChange={(event) =>
-                        setLanguage(event.target.value as Language)
-                      }
-                    >
-                      <option value="auto">{copy.auto}</option>
-                      <option value="pt">{copy.portuguese}</option>
-                      <option value="en">{copy.english}</option>
-                    </select>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </span>
-                </label>
-                <div>
-                  <label>
-                    <span className="field-label">{copy.model}</span>
+                  <label className="language-control">
+                    <span className="field-label">{copy.language}</span>
                     <span className="select-wrap">
                       <select
-                        value={modelChoice}
+                        value={language}
                         disabled={busy}
-                        aria-describedby="model-hint"
                         onChange={(event) =>
-                          changeModelChoice(event.target.value as ModelChoice)
+                          setLanguage(event.target.value as Language)
                         }
                       >
-                        <option value="auto">{automaticModelLabel}</option>
-                        <option value="small">{copy.mobileModel}</option>
-                        <option value="large">{copy.accurateModel}</option>
+                        <option value="auto">{copy.auto}</option>
+                        <option value="pt">{copy.portuguese}</option>
+                        <option value="en">{copy.english}</option>
                       </select>
                       <ChevronDown size={16} aria-hidden="true" />
                     </span>
                   </label>
-                  <p id="model-hint" className="field-hint">
-                    {copy.modelHint}
-                  </p>
-                </div>
-                <details className="options">
-                  <summary>{copy.options}</summary>
-                  <div className="option-controls">
+                  <div>
                     <label>
-                      <span className="field-label">{copy.speakers}</span>
-                      <select
-                        disabled={busy}
-                        value={speakerCount ?? ""}
-                        onChange={(event) =>
-                          setSpeakerCount(
-                            event.target.value
-                              ? Number(event.target.value)
-                              : undefined,
-                          )
-                        }
-                      >
-                        <option value="">{copy.detect}</option>
-                        {Array.from(
-                          { length: 12 },
-                          (_, index) => index + 1,
-                        ).map((count) => (
-                          <option key={count} value={count}>
-                            {count}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="verify-control">
-                      <input
-                        type="checkbox"
-                        checked={fastSpeakers}
-                        disabled={busy}
-                        onChange={(event) =>
-                          setFastSpeakers(event.target.checked)
-                        }
-                      />
-                      <span>
-                        {copy.fastSpeakers}
-                        <small className="field-hint">
-                          {copy.fastSpeakersHint}
-                        </small>
+                      <span className="field-label">{copy.model}</span>
+                      <span className="select-wrap">
+                        <select
+                          value={modelChoice}
+                          disabled={busy}
+                          aria-describedby="model-hint"
+                          onChange={(event) =>
+                            changeModelChoice(event.target.value as ModelChoice)
+                          }
+                        >
+                          <option value="auto">{automaticModelLabel}</option>
+                          <option value="small">{copy.mobileModel}</option>
+                          <option value="large">{copy.accurateModel}</option>
+                        </select>
+                        <ChevronDown size={16} aria-hidden="true" />
                       </span>
                     </label>
-                    <label className="verify-control">
-                      <input
-                        type="checkbox"
-                        checked={verify}
-                        disabled={busy}
-                        onChange={(event) => {
-                          setModelCache(null);
-                          setVerify(event.target.checked);
-                        }}
-                      />
-                      <span>
-                        {copy.verify}
-                        <small className="field-hint">{copy.verifyHint}</small>
-                      </span>
-                    </label>
+                    <p id="model-hint" className="field-hint">
+                      {copy.modelHint}
+                    </p>
                   </div>
-                </details>
-                {busy && (
-                  <div className="progress">
-                    <div className="progress-heading" role="status">
-                      <strong>
-                        {progress ? modelStatus(progress, copy) : copy.decode}
-                      </strong>
-                      <span>{copy.progressStep(step, stepCount)}</span>
-                    </div>
-                    <div className="progress-stages" aria-hidden="true">
-                      {Array.from({ length: stepCount }, (_, index) => (
-                        <span key={index} data-reached={index < step} />
-                      ))}
-                    </div>
-                    {progress?.fraction !== undefined && (
-                      <div className="progress-meter">
-                        <progress
-                          max={1}
-                          value={progress.fraction}
-                          aria-label={
-                            progress.phase === "transcribing"
-                              ? copy.transcriptionProgress
-                              : copy.downloadProgress
+                  <details className="options">
+                    <summary>{copy.options}</summary>
+                    <div className="option-controls">
+                      <label>
+                        <span className="field-label">{copy.speakers}</span>
+                        <select
+                          disabled={busy}
+                          value={speakerCount ?? ""}
+                          onChange={(event) =>
+                            setSpeakerCount(
+                              event.target.value
+                                ? Number(event.target.value)
+                                : undefined,
+                            )
+                          }
+                        >
+                          <option value="">{copy.detect}</option>
+                          {Array.from(
+                            { length: 12 },
+                            (_, index) => index + 1,
+                          ).map((count) => (
+                            <option key={count} value={count}>
+                              {count}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="verify-control">
+                        <input
+                          type="checkbox"
+                          checked={fastSpeakers}
+                          disabled={busy}
+                          onChange={(event) =>
+                            setFastSpeakers(event.target.checked)
                           }
                         />
                         <span>
-                          {progress.fraction === 1
-                            ? 100
-                            : Math.min(99, Math.round(progress.fraction * 100))}
-                          %
+                          {copy.fastSpeakers}
+                          <small className="field-hint">
+                            {copy.fastSpeakersHint}
+                          </small>
                         </span>
+                      </label>
+                      <label className="verify-control">
+                        <input
+                          type="checkbox"
+                          checked={verify}
+                          disabled={busy}
+                          onChange={(event) => {
+                            setModelCache(null);
+                            setVerify(event.target.checked);
+                          }}
+                        />
+                        <span>
+                          {copy.verify}
+                          <small className="field-hint">
+                            {copy.verifyHint}
+                          </small>
+                        </span>
+                      </label>
+                    </div>
+                  </details>
+                  {busy && (
+                    <div className="progress">
+                      <div className="progress-heading" role="status">
+                        <strong>
+                          {progress ? modelStatus(progress, copy) : copy.decode}
+                        </strong>
+                        <span>{copy.progressStep(step, stepCount)}</span>
                       </div>
-                    )}
-                    <p className="progress-hint">
-                      {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
+                      <div className="progress-stages" aria-hidden="true">
+                        {Array.from({ length: stepCount }, (_, index) => (
+                          <span key={index} data-reached={index < step} />
+                        ))}
+                      </div>
+                      {progress?.fraction !== undefined && (
+                        <div className="progress-meter">
+                          <progress
+                            max={1}
+                            value={progress.fraction}
+                            aria-label={
+                              progress.phase === "transcribing"
+                                ? copy.transcriptionProgress
+                                : copy.downloadProgress
+                            }
+                          />
+                          <span>
+                            {progress.fraction === 1
+                              ? 100
+                              : Math.min(
+                                  99,
+                                  Math.round(progress.fraction * 100),
+                                )}
+                            %
+                          </span>
+                        </div>
+                      )}
+                      <p className="progress-hint">
+                        {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
+                      </p>
+                    </div>
+                  )}
+                  {job.status === "error" && (
+                    <p className="notice error" role="alert">
+                      {copy[job.error]}
                     </p>
-                  </div>
-                )}
-                {job.status === "error" && (
-                  <p className="notice error" role="alert">
-                    {copy[job.error]}
-                  </p>
-                )}
-              </div>
-              <div className="recording-actions">
-                {missingBytes === 0 && (
-                  <span className="models-ready">
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    {copy.ready}
-                  </span>
-                )}
-                {busy ? (
-                  <button
-                    className="plain-button"
-                    type="button"
-                    onClick={reset}
-                  >
-                    {copy.cancel}
-                  </button>
-                ) : (
-                  <button
-                    className="primary-button"
-                    type="submit"
-                    disabled={!file || !!fileError || missingBytes === null}
-                  >
-                    {copy.transcribe}
-                  </button>
-                )}
-              </div>
-            </form>
+                  )}
+                </div>
+                <div className="recording-actions">
+                  {missingBytes === 0 && (
+                    <span className="models-ready">
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      {copy.ready}
+                    </span>
+                  )}
+                  {busy ? (
+                    <button
+                      className="plain-button"
+                      type="button"
+                      onClick={reset}
+                    >
+                      {copy.cancel}
+                    </button>
+                  ) : (
+                    <button
+                      className="primary-button"
+                      type="submit"
+                      disabled={!file || !!fileError || missingBytes === null}
+                    >
+                      {copy.transcribe}
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
             {result && (
               <div inert={busy && !activeResult}>
                 <TranscriptEditor

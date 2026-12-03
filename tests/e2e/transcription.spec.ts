@@ -144,6 +144,7 @@ test("keeps corrections through rejected files and failed replacements", async (
   await editor.fill("Corrected wording");
   const speaker = page.getByRole("combobox", { name: "Speaker · 00:00" });
   await speaker.selectOption("1");
+  await page.getByRole("button", { name: "Recording details" }).click();
   const picker = page.locator("input[type=file]");
   await picker.setInputFiles({
     name: "invalid.txt",
@@ -416,7 +417,16 @@ test("retains an edited draft when the speaker labels arrive", async ({
   await chooseRecording(page);
   await page.getByRole("button", { name: "Transcribe", exact: true }).click();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
-  await expect(page.locator("#transcript-draft")).toBeVisible();
+  await expect(
+    page.locator("#transcript-draft .speaker-spinner"),
+  ).toBeVisible();
+  const settings = page.getByRole("button", { name: "Recording details" });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Spoken language")).toBeHidden();
+  await settings.click();
+  await expect(
+    page.getByRole("button", { name: "Cancel", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Review speaker turns" }).click();
   const field = page.getByRole("textbox", { name: "Transcript · 00:00" });
   await field.fill("Minha correção.");
@@ -426,6 +436,8 @@ test("retains an edited draft when the speaker labels arrive", async ({
     c.close();
   });
   await expect(page.locator("#transcript-complete")).toBeVisible();
+  await expect(settings).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".speaker-spinner")).toHaveCount(0);
   await expect(field).toHaveValue("Minha correção.");
   await expect(
     page.getByRole("combobox", { name: "Speaker · 00:00" }),

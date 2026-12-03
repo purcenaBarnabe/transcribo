@@ -3,6 +3,8 @@ import {
   Check,
   CheckCircle2,
   Clipboard,
+  LoaderCircle,
+  CirclePause,
   Download,
   Play,
   Plus,
@@ -159,7 +161,17 @@ export function TranscriptEditor({
             className="transcript-complete"
             role="status"
           >
-            <CheckCircle2 size={18} aria-hidden="true" />
+            {pending ? (
+              <LoaderCircle
+                className="speaker-spinner"
+                size={18}
+                aria-hidden="true"
+              />
+            ) : draft ? (
+              <CirclePause size={18} aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={18} aria-hidden="true" />
+            )}
             {draft
               ? pending
                 ? copy.draft
