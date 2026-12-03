@@ -8,7 +8,7 @@ The interface opens in Brazilian Portuguese by default. Use **English** in the h
 
 1. Choose or drop a recording, then select the spoken language or leave it on automatic detection.
 2. Click **Transcribe**. On first use, confirm the model download. The browser keeps the models for later visits.
-3. Read, copy, or download the full timestamped text. Open **Review speaker turns** to play from a timestamp or edit the text and speaker labels. Check suggested names and roles against the recording. Turn on **Check with a second model** in **Options** to see alternate wording.
+3. Start reading or editing the draft while speaker detection runs. Once the labels arrive, consecutive passages with the same displayed speaker share a paragraph. Edited draft passages spanning multiple voices stay together for manual attribution. Read, copy, or download the full timestamped text. Open **Review speaker turns** to play from a timestamp or edit the text and speaker labels. Check suggested names and roles against the recording. Use **Check this passage** to compare one turn with a local second model. For a faster speaker pass, choose **Faster speaker detection** in **Options** and review the short replies. Turn on **Check with a second model** in **Options** to see alternate wording.
 
 Automatic detection listens to up to the first 30 seconds and uses the detected language throughout the transcription. Select the spoken language directly if the recording begins with prolonged silence or a different language.
 
@@ -93,7 +93,7 @@ pnpm exec playwright install chromium
 pnpm check
 ```
 
-The checks cover formatting, TypeScript, unit tests, the production build, and Playwright. Browser tests use generated WAV input and a deterministic worker response so they run without downloading neural model weights. To verify the models themselves, run the production preview and transcribe an English and a Portuguese recording with two distinct voices. Enable verification for the Portuguese recording and inspect the alternate wording. Use synthetic or public recordings for shared test fixtures.
+The checks cover formatting, TypeScript, unit tests, the production build, and Playwright. Browser tests use generated WAV input and a deterministic worker response so they run without downloading neural model weights. To verify the models themselves, run the production preview and transcribe an English and a Portuguese recording with two distinct voices. Enable verification for the Portuguese recording and inspect the alternate wording. For repeatable real-model measurements, run the [Brazilian Portuguese hearing benchmark](benchmarks/pt-br/README.md).
 
 ## Cloudflare Pages
 
