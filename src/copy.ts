@@ -65,6 +65,9 @@ const en = {
   speakers: "Number of speakers",
   detect: "Detect automatically",
   options: "Options",
+  fastSpeakers: "Faster speaker detection",
+  fastSpeakersHint:
+    "Uses fewer analysis windows. Check labels on short replies.",
   model: "Transcription model",
   autoModel: "Automatic",
   mobileModel: "Lightweight",
@@ -199,6 +202,9 @@ const pt: Copy = {
   speakers: "Número de locutores",
   detect: "Detectar automaticamente",
   options: "Opções",
+  fastSpeakers: "Detecção rápida de locutores",
+  fastSpeakersHint:
+    "Usa menos janelas de análise. Confira os locutores das respostas curtas.",
   model: "Modelo de transcrição",
   autoModel: "Automático",
   mobileModel: "Leve",

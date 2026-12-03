@@ -15,7 +15,7 @@ async function pack(url: string, filename: string) {
 }
 
 export async function detectSpeakers(
-  { samples, speakerCount, verify }: TranscriptionRequest,
+  { samples, speakerCount, verify, fastSpeakers }: TranscriptionRequest,
   update: (progress: Progress) => void,
 ) {
   update({ phase: "loading", model: "diarization" });
@@ -28,7 +28,7 @@ export async function detectSpeakers(
     clustering: speakerCount
       ? { numSpeakers: speakerCount }
       : { distanceThreshold: 0.85 },
-    windowShiftRatio: 0.15,
+    windowShiftRatio: fastSpeakers ? 0.3 : 0.15,
     minDurationOn: 0.14,
     minDurationOff: 0.24,
   });

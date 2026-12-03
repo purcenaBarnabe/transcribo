@@ -50,6 +50,7 @@ export interface TranscriptionRequest {
   language: Language;
   verify: boolean;
   speakerCount?: number;
+  fastSpeakers?: boolean;
 }
 
 export type WorkerMessage =

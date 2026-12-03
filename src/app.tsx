@@ -75,6 +75,7 @@ export function App() {
   const [dragging, setDragging] = useState(false);
   const [language, setLanguage] = useState<Language>("auto");
   const [modelChoice, setModelChoice] = useState<ModelChoice>("auto");
+  const [fastSpeakers, setFastSpeakers] = useState(false);
   const [verify, setVerify] = useState(false);
   const [speakerCount, setSpeakerCount] = useState<number>();
   const [modelCache, setModelCache] = useState<{
@@ -187,6 +188,7 @@ export function App() {
       language,
       model: modelCache.model,
       verify,
+      fastSpeakers,
       speakerCount,
     });
   }
@@ -442,6 +444,22 @@ export function App() {
                           </option>
                         ))}
                       </select>
+                    </label>
+                    <label className="verify-control">
+                      <input
+                        type="checkbox"
+                        checked={fastSpeakers}
+                        disabled={busy}
+                        onChange={(event) =>
+                          setFastSpeakers(event.target.checked)
+                        }
+                      />
+                      <span>
+                        {copy.fastSpeakers}
+                        <small className="field-hint">
+                          {copy.fastSpeakersHint}
+                        </small>
+                      </span>
                     </label>
                     <label className="verify-control">
                       <input
