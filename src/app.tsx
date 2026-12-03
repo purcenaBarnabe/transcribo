@@ -457,47 +457,7 @@ export function App() {
                   <details className="options">
                     <summary>{copy.options}</summary>
                     <div className="option-controls">
-                      <label>
-                        <span className="field-label">{copy.speakers}</span>
-                        <select
-                          disabled={busy}
-                          value={speakerCount ?? ""}
-                          onChange={(event) =>
-                            setSpeakerCount(
-                              event.target.value
-                                ? Number(event.target.value)
-                                : undefined,
-                            )
-                          }
-                        >
-                          <option value="">{copy.detect}</option>
-                          {Array.from(
-                            { length: 12 },
-                            (_, index) => index + 1,
-                          ).map((count) => (
-                            <option key={count} value={count}>
-                              {count}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="verify-control">
-                        <input
-                          type="checkbox"
-                          checked={fastSpeakers}
-                          disabled={busy}
-                          onChange={(event) =>
-                            setFastSpeakers(event.target.checked)
-                          }
-                        />
-                        <span>
-                          {copy.fastSpeakers}
-                          <small className="field-hint">
-                            {copy.fastSpeakersHint}
-                          </small>
-                        </span>
-                      </label>
-                      <label className="verify-control">
+                      <label className="option-check verification-option">
                         <input
                           type="checkbox"
                           checked={verify}
@@ -508,10 +468,53 @@ export function App() {
                           }}
                         />
                         <span>
-                          {copy.verify}
+                          <strong>{copy.verify}</strong>
                           <small className="field-hint">
                             {copy.verifyHint}
                           </small>
+                        </span>
+                      </label>
+                      <label className="option-check">
+                        <input
+                          type="checkbox"
+                          checked={fastSpeakers}
+                          disabled={busy}
+                          onChange={(event) =>
+                            setFastSpeakers(event.target.checked)
+                          }
+                        />
+                        <span>
+                          <strong>{copy.fastSpeakers}</strong>
+                          <small className="field-hint">
+                            {copy.fastSpeakersHint}
+                          </small>
+                        </span>
+                      </label>
+                      <label className="speaker-count">
+                        <span className="field-label">{copy.speakers}</span>
+                        <span className="select-wrap">
+                          <select
+                            disabled={busy}
+                            value={speakerCount ?? ""}
+                            onChange={(event) =>
+                              setSpeakerCount(
+                                event.target.value
+                                  ? Number(event.target.value)
+                                  : undefined,
+                              )
+                            }
+                          >
+                            <option value="">{copy.detect}</option>
+                            {Array.from(
+                              { length: 12 },
+                              (_, index) => index + 1,
+                            ).map((count) => (
+                              <option key={count} value={count}>
+                                {count}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown size={16} aria-hidden="true" />
                         </span>
                       </label>
                     </div>

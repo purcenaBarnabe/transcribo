@@ -428,34 +428,66 @@ summary:hover {
 }
 
 .options {
+  container-type: inline-size;
   border-top: 1px solid var(--line);
   padding-top: 11px;
 }
 
 .option-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  padding-block: 8px 4px;
+  gap: 16px;
+  padding-block: 10px 4px;
 }
 
-.verify-control {
-  display: flex;
+.option-check {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
   align-items: start;
-  gap: 8px;
+  cursor: pointer;
 }
 
-.verify-control input {
-  width: 17px;
-  height: 17px;
-  margin: 4px 0 0;
+.option-check input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
   accent-color: var(--blue);
-  flex-shrink: 0;
 }
 
-.verify-control .field-hint {
-  margin-top: 0;
+.option-check .field-hint {
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.option-check strong {
+  font-weight: 600;
+}
+
+.verification-option {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--blue);
+  border-radius: var(--radius);
+  background: var(--band);
+  color: var(--navy);
+}
+
+.verification-option strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.speaker-count {
+  min-width: 0;
+}
+
+@container (min-width: 32rem) {
+  .option-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 35%);
+    column-gap: 24px;
+  }
 }
 
 .models-ready {
