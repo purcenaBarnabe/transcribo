@@ -28,10 +28,17 @@ type ModelChoice = "auto" | WhisperVariant;
 function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem("transcribo-language");
-    return saved === "en" ? "en" : "pt";
+    if (saved === "en" || saved === "pt") return saved;
   } catch {
-    return "pt";
+    // Browser preferences remain available when storage is disabled.
   }
+  for (const tag of navigator.languages.length
+    ? navigator.languages
+    : [navigator.language]) {
+    const base = tag.toLowerCase().split("-")[0];
+    if (base === "en" || base === "pt") return base;
+  }
+  return "en";
 }
 
 function initialModelChoice(): ModelChoice {

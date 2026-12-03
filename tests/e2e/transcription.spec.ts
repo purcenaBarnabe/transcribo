@@ -188,7 +188,18 @@ test("keeps corrections through rejected files and failed replacements", async (
   await expect(speaker).toHaveValue("1");
 });
 
-test("defaults to Brazilian Portuguese and remembers an explicit English preference", async ({
+test.describe("English system locale", () => {
+  test.use({ locale: "en-GB" });
+  test("opens in English on first visit", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(
+      page.getByRole("heading", { name: "Recording transcription" }),
+    ).toBeVisible();
+  });
+});
+
+test("uses a Portuguese system locale and remembers an explicit English preference", async ({
   page,
 }) => {
   const errors: Error[] = [];
