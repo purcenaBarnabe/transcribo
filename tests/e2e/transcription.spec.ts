@@ -357,3 +357,38 @@ test.describe("mobile transcription", () => {
     );
   });
 });
+
+test("checks only the selected clip and waits for the reviewer to apply the suggestion", async ({
+  page,
+  context,
+}) => {
+  await context.route(/\/assets\/passage\.worker-.*\.js$/, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+      self.onmessage = ({data}) => {
+        // The first 1.5 s turn has 0.5 s of right-hand context.
+        self.postMessage(data.samples.length === 32000 && data.turn.end === 1.5
+          ? { matched: true, alternative: "The corrected wording." } : {error: true});
+      };
+    `,
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await chooseRecording(page);
+  await page.getByLabel("Spoken language").selectOption("en");
+  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await page.getByRole("button", { name: "Review speaker turns" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "Check this passage" })
+    .first()
+    .click();
+  await page.getByText("Compare wording").click();
+  const editor = page.getByRole("textbox", { name: "Transcript · 00:00" });
+  await expect(editor).toHaveValue(/The hearing began/);
+  await page.getByRole("button", { name: "Use this wording" }).click();
+  await expect(editor).toHaveValue("The corrected wording.");
+});

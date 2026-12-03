@@ -8,6 +8,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePassageCheck } from "../transcription/use-passage-check";
 import type { Copy } from "../copy";
 import { suggestSpeakerLabels } from "../transcription/speaker-labels";
 import {
@@ -77,6 +78,20 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
   function label(speaker: number | null) {
     if (speaker === null) return copy.unassigned;
     return speakerName(speaker).trim() || `${copy.speaker} ${speaker + 1}`;
+  }
+
+  const passage = usePassageCheck(file);
+  async function checkPassage(index: number) {
+    const alternative = await passage.check(
+      index,
+      turns[index],
+      copy.downloadPassageModel,
+    );
+    if (alternative) {
+      setTurns((old) =>
+        old.map((turn, i) => (i === index ? { ...turn, alternative } : turn)),
+      );
+    }
   }
 
   const [page, setPage] = useState(0);
@@ -340,6 +355,33 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
                           updateTurn(index, { text: event.target.value })
                         }
                       />
+                      {!draft && !turn.alternative && (
+                        <div className="actions">
+                          <button
+                            type="button"
+                            className="plain-button"
+                            disabled={passage.pending}
+                            onClick={() => void checkPassage(index)}
+                          >
+                            {copy.checkPassage}
+                          </button>
+                          {passage.state?.index === index && (
+                            <span role="status">
+                              {copy[passage.state.message]}
+                            </span>
+                          )}
+                          {passage.pending &&
+                            passage.state?.index === index && (
+                              <button
+                                type="button"
+                                className="plain-button"
+                                onClick={passage.cancel}
+                              >
+                                {copy.cancel}
+                              </button>
+                            )}
+                        </div>
+                      )}
                       {turn.alternative && (
                         <details className="alternative">
                           <summary>{copy.alternative}</summary>

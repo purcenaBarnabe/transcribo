@@ -15,7 +15,7 @@ export function isMobileDevice() {
   );
 }
 
-function inferenceBudget(): InferenceBudget {
+export function inferenceBudget(): InferenceBudget {
   const mobile = isMobileDevice();
   const cores = navigator.hardwareConcurrency || 1;
   return {
