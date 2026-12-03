@@ -107,7 +107,9 @@ export function preserveDraftEdits(
     if (
       index === undefined ||
       !draft[index] ||
-      draft[index].text === original[index]?.text
+      (draft[index].layout?.before === undefined &&
+        draft[index].layout?.after === undefined &&
+        draft[index].text === original[index]?.text)
     ) {
       output.push(turn);
       continue;
@@ -168,36 +170,127 @@ export function formatTime(seconds: number) {
   return hours > 0 ? `${hours}:${rest}` : rest;
 }
 
-export function exportText(
+type TextPart = {
+  index: number;
+  field: "before" | "text" | "after";
+  value: string;
+};
+
+export function transcriptParts(
   turns: Turn[],
   speakerName: (speaker: number | null) => string,
   overlapLabel: string,
-) {
-  const groups: { label: string; turns: Turn[] }[] = [];
-  for (const turn of turns) {
-    if (!turn.text.trim()) continue;
+): TextPart[] {
+  const groups: { label: string; indices: number[] }[] = [];
+  turns.forEach((turn, index) => {
+    if (!turn.text.trim() && !turn.layout) return;
     const label = speakerName(turn.speaker);
     const previous = groups.at(-1);
     if (
       previous?.label === label &&
       turn.speaker !== null &&
-      previous.turns[0].speaker !== null
+      turns[previous.indices[0]].speaker !== null
     )
-      previous.turns.push(turn);
-    else groups.push({ label, turns: [turn] });
+      previous.indices.push(index);
+    else groups.push({ label, indices: [index] });
+  });
+  const parts: TextPart[] = [];
+  for (const { label, indices } of groups) {
+    const allOverlap = indices.every((i) => turns[i].overlap);
+    for (const index of indices) {
+      const turn = turns[index];
+      const inline = turn.overlap && !allOverlap;
+      const header =
+        index === indices[0]
+          ? `${parts.length ? "\n\n" : ""}[${formatTime(turn.start)}] ${label}${allOverlap ? ` · ${overlapLabel}` : ""}\n`
+          : " ";
+      parts.push(
+        {
+          index,
+          field: "before",
+          value:
+            turn.layout?.before ??
+            header + (inline ? `[${overlapLabel}: ` : ""),
+        },
+        {
+          index,
+          field: "text",
+          value: turn.layout ? turn.text : turn.text.trim(),
+        },
+        {
+          index,
+          field: "after",
+          value: turn.layout?.after ?? (inline ? "]" : ""),
+        },
+      );
+    }
   }
-  return groups
-    .map(({ label, turns }) => {
-      const allOverlap = turns.every((turn) => turn.overlap);
-      const header = `[${formatTime(turns[0].start)}] ${label}${allOverlap ? ` · ${overlapLabel}` : ""}`;
-      const body = turns
-        .map((turn) =>
-          turn.overlap && !allOverlap
-            ? `[${overlapLabel}: ${turn.text.trim()}]`
-            : turn.text.trim(),
-        )
-        .join(" ");
-      return `${header}\n${body}`;
-    })
-    .join("\n\n");
+  return parts;
+}
+
+export function exportText(
+  turns: Turn[],
+  speakerName: (speaker: number | null) => string,
+  overlapLabel: string,
+) {
+  return transcriptParts(turns, speakerName, overlapLabel)
+    .map((part) => part.value)
+    .join("");
+}
+
+// Apply a textarea replacement to the underlying turns. Formatting edits stay
+// attached to the adjacent turn so that playback timings survive free-form edits.
+export function editTranscript(
+  turns: Turn[],
+  parts: TextPart[],
+  old: string,
+  next: string,
+): Turn[] {
+  if (!parts.length && turns.length)
+    return [
+      { ...turns[0], text: next, layout: { before: "", after: "" } },
+      ...turns.slice(1),
+    ];
+  let start = 0;
+  while (
+    start < old.length &&
+    start < next.length &&
+    old[start] === next[start]
+  )
+    start++;
+  let end = old.length,
+    nextEnd = next.length;
+  while (end > start && nextEnd > start && old[end - 1] === next[nextEnd - 1]) {
+    end--;
+    nextEnd--;
+  }
+  const insertion = next.slice(start, nextEnd);
+  const updated = [...turns];
+  let offset = 0;
+  const ranges = parts.map((part) => {
+    const from = offset;
+    offset += part.value.length;
+    return { ...part, from, to: offset };
+  });
+  const target =
+    ranges.find(
+      (r) => r.field === "text" && r.from <= start && r.to >= start,
+    ) ??
+    ranges.find((r) => r.field === "text" && r.from >= start && r.from < end) ??
+    ranges.find((r) => r.to > start) ??
+    ranges.at(-1);
+  for (const range of ranges) {
+    if (range !== target && (range.to <= start || range.from >= end)) continue;
+    const value =
+      range.value.slice(0, Math.max(0, start - range.from)) +
+      (range === target ? insertion : "") +
+      range.value.slice(Math.max(0, end - range.from));
+    if (value === range.value) continue;
+    const turn = updated[range.index];
+    updated[range.index] =
+      range.field === "text"
+        ? { ...turn, text: value, layout: turn.layout ?? {} }
+        : { ...turn, layout: { ...turn.layout, [range.field]: value } };
+  }
+  return updated;
 }

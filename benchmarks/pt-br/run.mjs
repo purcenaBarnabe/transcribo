@@ -70,7 +70,7 @@ try {
     );
     await writeFile(
       join(directory, run + ".txt"),
-      await page.locator(".transcript-text").innerText(),
+      await page.locator(".transcript-text").inputValue(),
     );
     console.log(
       JSON.stringify({ run, browser: context.browser()?.version(), seconds }),

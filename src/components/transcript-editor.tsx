@@ -14,7 +14,8 @@ import { usePassageCheck } from "../transcription/use-passage-check";
 import type { Copy } from "../copy";
 import { suggestSpeakerLabels } from "../transcription/speaker-labels";
 import {
-  exportText,
+  editTranscript,
+  transcriptParts,
   formatTime,
   preserveDraftEdits,
 } from "../transcription/transcript";
@@ -106,7 +107,8 @@ export function TranscriptEditor({
 
   const [page, setPage] = useState(0);
   const pageSize = 50;
-  const text = () => exportText(turns, label, copy.overlap);
+  const parts = transcriptParts(turns, label, copy.overlap);
+  const text = parts.map((part) => part.value).join("");
 
   function updateTurn(index: number, change: Partial<Turn>) {
     onEdit();
@@ -124,7 +126,7 @@ export function TranscriptEditor({
 
   function download() {
     const objectUrl = URL.createObjectURL(
-      new Blob([text()], { type: "text/plain;charset=utf-8" }),
+      new Blob([text], { type: "text/plain;charset=utf-8" }),
     );
     const link = document.createElement("a");
     link.href = objectUrl;
@@ -135,7 +137,7 @@ export function TranscriptEditor({
 
   async function copyTranscript() {
     try {
-      await navigator.clipboard.writeText(text());
+      await navigator.clipboard.writeText(text);
       setCopyState("done");
     } catch {
       setCopyState("error");
@@ -246,7 +248,16 @@ export function TranscriptEditor({
       {turns.length === 0 ? (
         <p className="notice">{copy.noSpeech}</p>
       ) : view === "text" ? (
-        <pre className="transcript-text">{text()}</pre>
+        <textarea
+          className="transcript-text"
+          aria-label={copy.fullText}
+          value={text}
+          onChange={(event) => {
+            onEdit();
+            setTurns(editTranscript(turns, parts, text, event.target.value));
+            setCopyState("idle");
+          }}
+        />
       ) : (
         <>
           <div className="transport">

@@ -732,8 +732,16 @@ summary:hover {
 }
 
 .transcript-text {
-  max-width: 80ch;
-  margin: 0;
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  height: clamp(18rem, 55vh, 42rem);
+  resize: vertical;
+  margin: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
   padding: 16px 20px 24px;
   font: inherit;
   line-height: 1.65;

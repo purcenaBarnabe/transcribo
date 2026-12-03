@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addAlternatives,
   buildTurns,
+  editTranscript,
+  transcriptParts,
   exportText,
   formatTime,
   preserveDraftEdits,
@@ -139,4 +141,31 @@ it("joins consecutive displayed speakers and keeps mixed overlap scoped to the w
   ).toBe(
     "[00:00] A\nEu disse [Sobreposição: não.]\n\n[00:03] B\nQuando?\n\n[00:04] A\nOntem.",
   );
+});
+
+it("retains exact free-form text through cross-turn edits, deletion and typing again", () => {
+  let turns = buildTurns(
+    [
+      { text: "Sim.", start: 0, end: 1 },
+      { text: "Não.", start: 3, end: 4 },
+    ],
+    [],
+  );
+  const label = () => "Voz";
+  for (const next of [
+    "[00:00] Voz\nSim, talvez.\n\n[00:03] Voz\nNão.",
+    "Uma linha\nmais uma.  ",
+    "",
+    "Outro texto.\n",
+  ]) {
+    const old = exportText(turns, label, "Sobreposição");
+    turns = editTranscript(
+      turns,
+      transcriptParts(turns, label, "Sobreposição"),
+      old,
+      next,
+    );
+    expect(exportText(turns, label, "Sobreposição")).toBe(next);
+    expect(turns.map((turn) => turn.start)).toEqual([0, 3]);
+  }
 });

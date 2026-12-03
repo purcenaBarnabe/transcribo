@@ -83,8 +83,15 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
   const fullText = page.locator(".transcript-text");
-  await expect(fullText).toContainText("[00:00] Alex Morgan");
-  await expect(fullText).toContainText("The hearing began.");
+  await expect(fullText).toHaveValue(/\[00:00\] Alex Morgan/);
+  await expect(fullText).toHaveValue(/The hearing began/);
+  await fullText.fill(
+    (await fullText.inputValue()).replace(
+      "The hearing began.",
+      "Court opened.",
+    ),
+  );
+
   await expect(page.getByRole("button", { name: "Full text" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -96,6 +103,9 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await expect(
     page.getByRole("button", { name: "Play from 00:00" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Transcript · 00:00" }),
+  ).toHaveValue(/^Court opened/);
   await expect(page.getByText("Overlapping speech")).toBeVisible();
   await page.getByText("Compare wording").click();
   await page.getByRole("button", { name: "Use this wording" }).click();
@@ -114,8 +124,18 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
       .locator("option:checked"),
   ).toHaveText("Court clerk");
   await page.getByRole("button", { name: "Full text" }).click();
-  await expect(fullText).toContainText("[00:00] Court clerk");
-  await expect(fullText).toContainText("The hearing opened.");
+  await expect(fullText).toHaveValue(/\[00:00\] Court clerk/);
+  await expect(fullText).toHaveValue(/The hearing opened/);
+  const finalText = (await fullText.inputValue()).replace(
+    "The hearing opened.",
+    "Hearing concluded.",
+  );
+  await fullText.fill(finalText);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(finalText);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download text" }).click(),
@@ -124,9 +144,7 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   const output = await download.createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of output) chunks.push(chunk);
-  expect(Buffer.concat(chunks).toString()).toContain(
-    "[00:00] Court clerk\nThe hearing opened.",
-  );
+  expect(Buffer.concat(chunks).toString()).toBe(finalText);
 });
 
 test("keeps corrections through rejected files and failed replacements", async ({
@@ -188,13 +206,17 @@ test("defaults to Brazilian Portuguese and remembers an explicit English prefere
   await page.getByLabel("Idioma da fala").selectOption("pt");
   await page.getByRole("button", { name: "Transcrever", exact: true }).click();
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
-  await expect(page.getByText("A audiência começou.")).toBeVisible();
-  await expect(page.locator(".transcript-text")).toContainText("Locutor 1");
+  await expect(page.locator(".transcript-text")).toHaveValue(
+    /A audiência começou/,
+  );
+  await expect(page.locator(".transcript-text")).toHaveValue(/Locutor 1/);
   await page
     .getByRole("banner")
     .getByRole("button", { name: "English", exact: true })
     .click();
-  await expect(page.getByText("A audiência começou.")).toBeVisible();
+  await expect(page.locator(".transcript-text")).toHaveValue(
+    /A audiência começou/,
+  );
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
@@ -353,8 +375,8 @@ test.describe("mobile transcription", () => {
       page.getByRole("status").filter({ hasText: "Transcrevendo" }),
     ).toContainText("Etapa 2 de 3");
     await expect(page.getByRole("status")).toHaveText("Transcrição concluída");
-    await expect(page.locator(".transcript-text")).toContainText(
-      "[00:00] Locutor 1 Gravação de teste.",
+    await expect(page.locator(".transcript-text")).toHaveValue(
+      /\[00:00\] Locutor 1\nGravação de teste\./,
     );
   });
 });

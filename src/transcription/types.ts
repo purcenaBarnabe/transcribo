@@ -25,6 +25,7 @@ export interface Turn {
   overlap: boolean;
   alternative?: string;
   draftIndex?: number;
+  layout?: { before?: string; after?: string };
 }
 
 export interface Transcript {
