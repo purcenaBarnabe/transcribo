@@ -126,3 +126,17 @@ it("preserves draft corrections across speaker splits and labels unedited turns"
     [1, "Depois."],
   ]);
 });
+
+it("joins consecutive displayed speakers and keeps mixed overlap scoped to the words", () => {
+  const turns = [
+    { speaker: 1, start: 0, end: 2, text: "Eu disse", overlap: false },
+    { speaker: 7, start: 2, end: 3, text: "não.", overlap: true },
+    { speaker: 2, start: 3, end: 4, text: "Quando?", overlap: false },
+    { speaker: 1, start: 4, end: 5, text: "Ontem.", overlap: false },
+  ];
+  expect(
+    exportText(turns, (id) => (id === 2 ? "B" : "A"), "Sobreposição"),
+  ).toBe(
+    "[00:00] A\nEu disse [Sobreposição: não.]\n\n[00:03] B\nQuando?\n\n[00:04] A\nOntem.",
+  );
+});

@@ -173,11 +173,31 @@ export function exportText(
   speakerName: (speaker: number | null) => string,
   overlapLabel: string,
 ) {
-  return turns
-    .filter(({ text }) => text.trim())
-    .map(
-      (turn) =>
-        `[${formatTime(turn.start)}] ${speakerName(turn.speaker)}${turn.overlap ? ` · ${overlapLabel}` : ""}\n${turn.text.trim()}`,
+  const groups: { label: string; turns: Turn[] }[] = [];
+  for (const turn of turns) {
+    if (!turn.text.trim()) continue;
+    const label = speakerName(turn.speaker);
+    const previous = groups.at(-1);
+    if (
+      previous?.label === label &&
+      turn.speaker !== null &&
+      previous.turns[0].speaker !== null
     )
+      previous.turns.push(turn);
+    else groups.push({ label, turns: [turn] });
+  }
+  return groups
+    .map(({ label, turns }) => {
+      const allOverlap = turns.every((turn) => turn.overlap);
+      const header = `[${formatTime(turns[0].start)}] ${label}${allOverlap ? ` · ${overlapLabel}` : ""}`;
+      const body = turns
+        .map((turn) =>
+          turn.overlap && !allOverlap
+            ? `[${overlapLabel}: ${turn.text.trim()}]`
+            : turn.text.trim(),
+        )
+        .join(" ");
+      return `${header}\n${body}`;
+    })
     .join("\n\n");
 }
