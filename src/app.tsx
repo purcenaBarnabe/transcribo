@@ -556,6 +556,7 @@ export function App() {
                   }}
                   file={result.file}
                   draft={result.draft}
+                  pending={result.draft && busy && activeResult}
                   source={result.transcript}
                   copy={copy}
                 />

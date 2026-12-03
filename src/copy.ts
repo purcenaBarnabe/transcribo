@@ -110,6 +110,7 @@ const en = {
   noPassageWords: "The second model found no words in this passage.",
   downloadPassageModel:
     "Check this passage with a local second model? Its first download is about 409 MB.",
+  interruptedDraft: "Draft transcript · speaker labeling incomplete",
   draft: "Draft transcript · speakers pending",
   transcriptView: "Transcript view",
   fullText: "Full text",
@@ -247,6 +248,8 @@ const pt: Copy = {
   noPassageWords: "O segundo modelo não encontrou palavras neste trecho.",
   downloadPassageModel:
     "Conferir este trecho com um segundo modelo local? O primeiro download é de aproximadamente 409 MB.",
+  interruptedDraft:
+    "Transcrição preliminar · identificação dos locutores incompleta",
   draft: "Transcrição preliminar · locutores pendentes",
   transcriptView: "Visualização da transcrição",
   fullText: "Texto integral",

@@ -22,11 +22,19 @@ type Props = {
   file: File;
   source: Transcript;
   draft: boolean;
+  pending: boolean;
   copy: Copy;
   onEdit: () => void;
 };
 
-export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
+export function TranscriptEditor({
+  file,
+  source,
+  draft,
+  pending,
+  copy,
+  onEdit,
+}: Props) {
   const [turns, setTurns] = useState(source.turns);
   const [previousSource, setPreviousSource] = useState(source);
   if (previousSource !== source) {
@@ -152,7 +160,11 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
             role="status"
           >
             <CheckCircle2 size={18} aria-hidden="true" />
-            {draft ? copy.draft : copy.complete}
+            {draft
+              ? pending
+                ? copy.draft
+                : copy.interruptedDraft
+              : copy.complete}
           </p>
         </div>
         {turns.length > 0 && (
@@ -249,7 +261,7 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
               />
             )}
           </div>
-          <details className="speaker-settings" hidden={draft}>
+          <details className="speaker-settings" hidden={pending}>
             <summary>{copy.rename}</summary>
             <div className="speaker-names">
               {speakers.map((speaker) => (
@@ -320,7 +332,7 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
                       <div className="turn-heading">
                         <select
                           aria-label={`${copy.speaker} · ${formatTime(turn.start)}`}
-                          disabled={draft}
+                          disabled={pending}
                           value={turn.speaker ?? ""}
                           onChange={(event) =>
                             updateTurn(index, {
@@ -355,7 +367,7 @@ export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
                           updateTurn(index, { text: event.target.value })
                         }
                       />
-                      {!draft && !turn.alternative && (
+                      {!pending && !turn.alternative && (
                         <div className="actions">
                           <button
                             type="button"

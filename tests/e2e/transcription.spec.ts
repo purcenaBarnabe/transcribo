@@ -364,6 +364,7 @@ test("checks only the selected clip and waits for the reviewer to apply the sugg
 }) => {
   await context.route(/\/assets\/passage\.worker-.*\.js$/, (route) =>
     route.fulfill({
+      headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
       contentType: "text/javascript",
       body: `
       self.onmessage = ({data}) => {
@@ -391,4 +392,42 @@ test("checks only the selected clip and waits for the reviewer to apply the sugg
   await expect(editor).toHaveValue(/The hearing began/);
   await page.getByRole("button", { name: "Use this wording" }).click();
   await expect(editor).toHaveValue("The corrected wording.");
+});
+
+test("retains an edited draft when the speaker labels arrive", async ({
+  page,
+  context,
+}) => {
+  await context.route(workerScript, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
+      body: `self.onmessage = () => {
+      const turn = {speaker:null, text:"Primeira versão.", start:0, end:1, overlap:false};
+      const channel = new BroadcastChannel("finish-labels");
+      channel.onmessage = () => self.postMessage({type:"result",transcript:{turns:[{...turn,speaker:1,draftIndex:0}],warnings:[]}});
+      self.postMessage({type:"draft",transcript:{turns:[turn],warnings:[]}});
+      self.postMessage({type:"progress",progress:{phase:"speakers"}});
+    };`,
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await chooseRecording(page);
+  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+  await expect(page.locator("#transcript-draft")).toBeVisible();
+  await page.getByRole("button", { name: "Review speaker turns" }).click();
+  const field = page.getByRole("textbox", { name: "Transcript · 00:00" });
+  await field.fill("Minha correção.");
+  await page.evaluate(() => {
+    const c = new BroadcastChannel("finish-labels");
+    c.postMessage("finish");
+    c.close();
+  });
+  await expect(page.locator("#transcript-complete")).toBeVisible();
+  await expect(field).toHaveValue("Minha correção.");
+  await expect(
+    page.getByRole("combobox", { name: "Speaker · 00:00" }),
+  ).toHaveValue("1");
 });
