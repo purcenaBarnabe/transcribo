@@ -4,6 +4,7 @@ import {
   buildTurns,
   exportText,
   formatTime,
+  preserveDraftEdits,
 } from "../../src/transcription/transcript";
 
 describe("speaker turns", () => {
@@ -100,4 +101,28 @@ describe("verification and export", () => {
       "[00:00] Speaker 0\nA audiência começou.\n\n[00:02] Speaker 2 · Overlapping speech\nYes, indeed.",
     );
   });
+});
+
+it("preserves draft corrections across speaker splits and labels unedited turns", () => {
+  const words = ["Sim.", "Não.", "Depois."].map((text, i) => ({
+    text,
+    start: [0, 1, 4][i],
+    end: [1, 2, 5][i],
+  }));
+  const draft = buildTurns(words, []);
+  const final = buildTurns(
+    words,
+    [
+      { speaker: 0, start: 0, end: 1 },
+      { speaker: 1, start: 1, end: 5 },
+    ],
+    draft,
+  );
+  const edited = [{ ...draft[0], text: "Sim. Eu não." }, draft[1]];
+  expect(
+    preserveDraftEdits(final, edited, draft).map((t) => [t.speaker, t.text]),
+  ).toEqual([
+    [null, "Sim. Eu não."],
+    [1, "Depois."],
+  ]);
 });

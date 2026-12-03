@@ -24,6 +24,7 @@ export interface Turn {
   text: string;
   overlap: boolean;
   alternative?: string;
+  draftIndex?: number;
 }
 
 export interface Transcript {
@@ -53,5 +54,6 @@ export interface TranscriptionRequest {
 
 export type WorkerMessage =
   | { type: "progress"; progress: Progress }
+  | { type: "draft"; transcript: Transcript }
   | { type: "result"; transcript: Transcript }
   | { type: "error"; message: string };

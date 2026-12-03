@@ -7,11 +7,13 @@ function overlap(a: TimedWord | SpeakerSegment, b: TimedWord | SpeakerSegment) {
 export function buildTurns(
   words: TimedWord[],
   segments: SpeakerSegment[],
+  draft?: Turn[],
 ): Turn[] {
   const ordered = [...segments].sort((a, b) => a.start - b.start);
   const active: SpeakerSegment[] = [];
   const turns: Turn[] = [];
   let cursor = 0;
+  let draftIndex = 0;
 
   for (const word of words) {
     const text = word.text.trim();
@@ -55,10 +57,17 @@ export function buildTurns(
               0.045,
         ),
     );
+    while (
+      draft &&
+      draftIndex + 1 < draft.length &&
+      word.start >= draft[draftIndex + 1].start
+    )
+      draftIndex++;
     const wordEnd = Math.max(word.end, word.start);
 
     if (
       previous &&
+      (!draft || previous.draftIndex === draftIndex) &&
       previous.speaker === speaker &&
       previous.overlap === simultaneous &&
       word.start - previous.end < 1.35 &&
@@ -77,11 +86,47 @@ export function buildTurns(
         end: wordEnd,
         text,
         overlap: simultaneous,
+        ...(draft && { draftIndex }),
       });
     }
   }
 
   return turns;
+}
+
+// Keep a user-edited draft passage intact if detection splits it across voices.
+export function preserveDraftEdits(
+  finalTurns: Turn[],
+  draft: Turn[],
+  original: Turn[],
+) {
+  const output: Turn[] = [];
+  const saved = new Map<number, Turn>();
+  for (const turn of finalTurns) {
+    const index = turn.draftIndex;
+    if (
+      index === undefined ||
+      !draft[index] ||
+      draft[index].text === original[index]?.text
+    ) {
+      output.push(turn);
+      continue;
+    }
+    const previous = saved.get(index);
+    if (previous) {
+      if (previous.speaker !== turn.speaker) previous.speaker = null;
+      previous.overlap ||= turn.overlap;
+    } else {
+      const edited = {
+        ...draft[index],
+        speaker: turn.speaker,
+        overlap: turn.overlap,
+      };
+      output.push(edited);
+      saved.set(index, edited);
+    }
+  }
+  return output;
 }
 
 function normalize(text: string) {

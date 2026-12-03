@@ -49,6 +49,9 @@ self.addEventListener(
     try {
       const { words, samples } = await recognize(request);
       const warnings: Transcript["warnings"] = [];
+      const draft = buildTurns(words, []);
+      if (draft.length)
+        send({ type: "draft", transcript: { turns: draft, warnings: [] } });
       let segments: SpeakerSegment[] = [];
       if (words.some(({ text }) => text.trim())) {
         try {
@@ -58,7 +61,7 @@ self.addEventListener(
           // The words can still be used if speaker detection fails.
         }
       }
-      let turns = buildTurns(words, segments);
+      let turns = buildTurns(words, segments, draft);
       if (turns.length && turns.every((turn) => turn.speaker === null)) {
         warnings.push("speaker-detection");
       }

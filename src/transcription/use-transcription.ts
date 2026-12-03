@@ -42,6 +42,7 @@ export function useTranscription() {
     id: number;
     file: File;
     transcript: Transcript;
+    draft: boolean;
   }>();
   const decodeQueue = useRef(Promise.resolve());
   const session = useRef(0);
@@ -108,9 +109,13 @@ export function useTranscription() {
           setJob({ status: "running", progress: data.progress });
           return;
         }
+        if (data.type === "draft") {
+          setResult({ id, file, draft: true, transcript: data.transcript });
+          return;
+        }
         stopWorker();
         if (data.type === "result")
-          setResult({ id, file, transcript: data.transcript });
+          setResult({ id, file, draft: false, transcript: data.transcript });
         setJob(
           data.type === "result"
             ? { status: "done" }
@@ -148,5 +153,11 @@ export function useTranscription() {
     setJob({ status: "idle" });
   }
 
-  return { job, result, start, reset };
+  return {
+    job,
+    result,
+    activeResult: result?.id === session.current,
+    start,
+    reset,
+  };
 }

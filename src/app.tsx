@@ -84,7 +84,7 @@ export function App() {
   const picker = useRef<HTMLInputElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const dirtyResult = useRef<number | null>(null);
-  const { job, result, start, reset } = useTranscription();
+  const { job, result, activeResult, start, reset } = useTranscription();
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
   const screenAwake = useScreenWakeLock(busy);
@@ -530,13 +530,14 @@ export function App() {
               </div>
             </form>
             {result && (
-              <div inert={busy}>
+              <div inert={busy && !activeResult}>
                 <TranscriptEditor
                   key={result.id}
                   onEdit={() => {
                     dirtyResult.current = result.id;
                   }}
                   file={result.file}
+                  draft={result.draft}
                   source={result.transcript}
                   copy={copy}
                 />

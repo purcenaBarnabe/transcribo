@@ -7,25 +7,45 @@ import {
   Play,
   Plus,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Copy } from "../copy";
 import { suggestSpeakerLabels } from "../transcription/speaker-labels";
-import { exportText, formatTime } from "../transcription/transcript";
+import {
+  exportText,
+  formatTime,
+  preserveDraftEdits,
+} from "../transcription/transcript";
 import type { Transcript, Turn } from "../transcription/types";
 
-type Props = { file: File; source: Transcript; copy: Copy; onEdit: () => void };
+type Props = {
+  file: File;
+  source: Transcript;
+  draft: boolean;
+  copy: Copy;
+  onEdit: () => void;
+};
 
-export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
+export function TranscriptEditor({ file, source, draft, copy, onEdit }: Props) {
   const [turns, setTurns] = useState(source.turns);
-  const [speakers, setSpeakers] = useState(() => [
+  const [previousSource, setPreviousSource] = useState(source);
+  if (previousSource !== source) {
+    setTurns(preserveDraftEdits(source.turns, turns, previousSource.turns));
+    setPreviousSource(source);
+  }
+  const [extraSpeakers, setExtraSpeakers] = useState<number[]>([]);
+  const speakers = [
+    ...extraSpeakers,
     ...new Set(
       source.turns.flatMap(({ speaker }) =>
         speaker === null ? [] : [speaker],
       ),
     ),
-  ]);
+  ];
   const [names, setNames] = useState<Record<number, string>>({});
-  const [suggestions] = useState(() => suggestSpeakerLabels(source.turns));
+  const suggestions = useMemo(
+    () => suggestSpeakerLabels(source.turns),
+    [source],
+  );
   const [view, setView] = useState<"text" | "review">("text");
   const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
   const [url, setUrl] = useState<string>();
@@ -105,17 +125,19 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
             id="transcript-title"
             ref={heading}
             tabIndex={-1}
-            aria-describedby="transcript-complete"
+            aria-describedby={
+              draft ? "transcript-draft" : "transcript-complete"
+            }
           >
             {copy.transcript} · {file.name}
           </h2>
           <p
-            id="transcript-complete"
+            id={draft ? "transcript-draft" : "transcript-complete"}
             className="transcript-complete"
             role="status"
           >
             <CheckCircle2 size={18} aria-hidden="true" />
-            {copy.complete}
+            {draft ? copy.draft : copy.complete}
           </p>
         </div>
         {turns.length > 0 && (
@@ -212,7 +234,7 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
               />
             )}
           </div>
-          <details className="speaker-settings">
+          <details className="speaker-settings" hidden={draft}>
             <summary>{copy.rename}</summary>
             <div className="speaker-names">
               {speakers.map((speaker) => (
@@ -233,7 +255,10 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
                 className="plain-button"
                 type="button"
                 onClick={() =>
-                  setSpeakers([...speakers, Math.max(-1, ...speakers) + 1])
+                  setExtraSpeakers([
+                    ...extraSpeakers,
+                    Math.max(-1, ...speakers) + 1,
+                  ])
                 }
               >
                 <Plus size={16} /> {copy.manualSpeaker}
@@ -280,6 +305,7 @@ export function TranscriptEditor({ file, source, copy, onEdit }: Props) {
                       <div className="turn-heading">
                         <select
                           aria-label={`${copy.speaker} · ${formatTime(turn.start)}`}
+                          disabled={draft}
                           value={turn.speaker ?? ""}
                           onChange={(event) =>
                             updateTurn(index, {
