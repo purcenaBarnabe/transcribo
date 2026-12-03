@@ -283,6 +283,8 @@ test("shows progress, reacquires the screen wake lock, and releases it on cancel
   await chooseRecording(page);
   await page.getByRole("button", { name: "Transcrever", exact: true }).click();
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
+  await expect(page.getByLabel("Idioma da fala")).toBeHidden();
+  await expect(page.locator(".loading-wave")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Transcrevendo");
   await expect(
     page.getByRole("progressbar", {
@@ -454,9 +456,8 @@ test("retains an edited draft when the speaker labels arrive", async ({
     page.locator("#transcript-draft .speaker-spinner"),
   ).toBeVisible();
   const settings = page.getByRole("button", { name: "Recording details" });
-  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await expect(settings).toBeHidden();
   await expect(page.getByLabel("Spoken language")).toBeHidden();
-  await settings.click();
   await expect(
     page.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeVisible();
@@ -469,7 +470,9 @@ test("retains an edited draft when the speaker labels arrive", async ({
     c.close();
   });
   await expect(page.locator("#transcript-complete")).toBeVisible();
-  await expect(settings).toHaveAttribute("aria-expanded", "true");
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.click();
+  await expect(page.getByLabel("Spoken language")).toBeVisible();
   await expect(page.locator(".speaker-spinner")).toHaveCount(0);
   await expect(field).toHaveValue("Minha correção.");
   await expect(

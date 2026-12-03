@@ -289,40 +289,94 @@ export function App() {
         <div className="workspace">
           <div className="workspace-main">
             <section className="recording">
-              <h2
-                className={result ? "recording-disclosure" : "section-heading"}
-                id="recording-title"
-              >
-                {result ? (
+              {busy ? (
+                <div className="progress">
+                  <div className="loading-wave" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <div className="progress-content">
+                    <div className="progress-heading" role="status">
+                      <strong>
+                        {progress ? modelStatus(progress, copy) : copy.decode}
+                      </strong>
+                      <span>{copy.progressStep(step, stepCount)}</span>
+                    </div>
+                    {progress?.fraction !== undefined && (
+                      <div className="progress-meter">
+                        <progress
+                          max={1}
+                          value={progress.fraction}
+                          aria-label={
+                            progress.phase === "transcribing"
+                              ? copy.transcriptionProgress
+                              : copy.downloadProgress
+                          }
+                        />
+                        <span>
+                          {progress.fraction === 1
+                            ? 100
+                            : Math.min(99, Math.round(progress.fraction * 100))}
+                          %
+                        </span>
+                      </div>
+                    )}
+                    <p className="progress-hint">
+                      {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
+                    </p>
+                  </div>
                   <button
+                    className="plain-button"
                     type="button"
-                    className="section-heading settings-toggle"
-                    aria-expanded={settingsOpen}
-                    aria-controls="recording-settings"
-                    onClick={() =>
-                      setExpandedResult(settingsOpen ? undefined : result.id)
-                    }
+                    onClick={() => {
+                      setExpandedResult(result?.id);
+                      reset();
+                    }}
                   >
-                    <FileAudio2 size={20} aria-hidden="true" />
-                    {copy.recordingDetails}
-                    <ChevronDown
-                      className="settings-chevron"
-                      size={18}
-                      aria-hidden="true"
-                    />
+                    {copy.cancel}
                   </button>
-                ) : (
-                  <>
-                    <FileAudio2 size={20} aria-hidden="true" />
-                    {copy.recordingDetails}
-                  </>
-                )}
-              </h2>
+                </div>
+              ) : (
+                <h2
+                  className={
+                    result ? "recording-disclosure" : "section-heading"
+                  }
+                  id="recording-title"
+                >
+                  {result ? (
+                    <button
+                      type="button"
+                      className="section-heading settings-toggle"
+                      aria-expanded={settingsOpen}
+                      aria-controls="recording-settings"
+                      onClick={() =>
+                        setExpandedResult(settingsOpen ? undefined : result.id)
+                      }
+                    >
+                      <FileAudio2 size={20} aria-hidden="true" />
+                      {copy.recordingDetails}
+                      <ChevronDown
+                        className="settings-chevron"
+                        size={18}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ) : (
+                    <>
+                      <FileAudio2 size={20} aria-hidden="true" />
+                      {copy.recordingDetails}
+                    </>
+                  )}
+                </h2>
+              )}
               <form
                 id="recording-settings"
                 aria-labelledby="recording-title"
                 onSubmit={submit}
-                hidden={!settingsOpen}
+                hidden={busy || !settingsOpen}
               >
                 <div className="recording-fields">
                   <input
@@ -529,51 +583,6 @@ export function App() {
                       </label>
                     </div>
                   </details>
-                  {busy && (
-                    <div className="progress">
-                      <div className="progress-heading" role="status">
-                        <strong>
-                          {progress ? modelStatus(progress, copy) : copy.decode}
-                        </strong>
-                        <span>{copy.progressStep(step, stepCount)}</span>
-                      </div>
-                      <div className="progress-stages" aria-hidden="true">
-                        {Array.from({ length: stepCount }, (_, index) => (
-                          <span key={index} data-reached={index < step} />
-                        ))}
-                      </div>
-                      {progress?.fraction !== undefined && (
-                        <div className="progress-meter">
-                          <progress
-                            max={1}
-                            value={progress.fraction}
-                            aria-label={
-                              progress.phase === "transcribing"
-                                ? copy.transcriptionProgress
-                                : copy.downloadProgress
-                            }
-                          />
-                          <span>
-                            {progress.fraction === 1
-                              ? 100
-                              : Math.min(
-                                  99,
-                                  Math.round(progress.fraction * 100),
-                                )}
-                            %
-                          </span>
-                        </div>
-                      )}
-                      <p className="progress-hint">
-                        {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
-                      </p>
-                    </div>
-                  )}
-                  {job.status === "error" && (
-                    <p className="notice error" role="alert">
-                      {copy[job.error]}
-                    </p>
-                  )}
                 </div>
                 <div className="recording-actions">
                   {missingBytes === 0 && (
@@ -582,25 +591,20 @@ export function App() {
                       {copy.ready}
                     </span>
                   )}
-                  {busy ? (
-                    <button
-                      className="plain-button"
-                      type="button"
-                      onClick={reset}
-                    >
-                      {copy.cancel}
-                    </button>
-                  ) : (
-                    <button
-                      className="primary-button"
-                      type="submit"
-                      disabled={!file || !!fileError || missingBytes === null}
-                    >
-                      {copy.transcribe}
-                    </button>
-                  )}
+                  <button
+                    className="primary-button"
+                    type="submit"
+                    disabled={!file || !!fileError || missingBytes === null}
+                  >
+                    {copy.transcribe}
+                  </button>
                 </div>
               </form>
+              {job.status === "error" && (
+                <p className="notice error" role="alert">
+                  {copy[job.error]}
+                </p>
+              )}
             </section>
             {result && (
               <div inert={busy && !activeResult}>

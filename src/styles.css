@@ -527,18 +527,79 @@ summary:hover {
 }
 
 .progress {
-  padding: 10px 12px;
-  border-left: 3px solid var(--blue);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
   background: var(--paper);
+  border-radius: var(--radius);
+}
+
+.loading-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--band);
+  color: var(--blue);
+}
+
+.loading-wave i {
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.loading-wave i:nth-child(even) {
+  height: 17px;
+  animation-delay: -0.3s;
+}
+.loading-wave i:nth-child(3) {
+  height: 24px;
+  animation-delay: -0.6s;
+}
+
+@keyframes loading-pulse {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-wave i {
+    animation-name: loading-pulse;
+    animation-duration: 0.75s;
+    animation-direction: alternate;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
 }
 
 .progress-heading {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 2px 12px;
-  margin-bottom: 8px;
+}
+
+@media (max-width: 420px) {
+  .progress {
+    gap: 8px;
+    padding: 12px;
+  }
+  .loading-wave {
+    width: 32px;
+    height: 32px;
+    gap: 2px;
+  }
 }
 
 .progress-heading span,
@@ -548,23 +609,8 @@ summary:hover {
   font-size: 0.875rem;
 }
 
-.progress-stages,
 .progress-meter {
   display: flex;
-  gap: 5px;
-}
-
-.progress-stages span {
-  flex: 1;
-  height: 5px;
-  background: var(--line);
-}
-
-.progress-stages [data-reached="true"] {
-  background: var(--blue);
-}
-
-.progress-meter {
   margin-top: 8px;
   align-items: center;
   gap: 8px;
