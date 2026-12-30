@@ -12,7 +12,7 @@ const en = {
   creator: "Made by Purcena",
   guide: "Instructions",
   guideSteps: [
-    "Select a recording up to two hours long.",
+    "Choose a file or record the audio here, up to two hours long.",
     "On first use, confirm the model download.",
     "Review the speaker turns and download the transcript as a text file.",
   ],
@@ -39,7 +39,7 @@ const en = {
     {
       question: "Which files can I transcribe?",
       answer:
-        "Choose an audio or video file your browser can open, such as MP3, WAV, M4A, MP4, or WebM. Each recording can be up to two hours long and 512 MB.",
+        "Choose an audio or video file your browser can open, such as MP3, WAV, M4A, MP4, or WebM. WhatsApp voice messages work too. You can also record with this device’s microphone. Each recording can be up to two hours long and 512 MB.",
     },
     {
       question: "Can I edit and download the transcript?",
@@ -54,6 +54,18 @@ const en = {
   drop: "or drop the file here",
   supported: "MP3, WAV, M4A, MP4, WebM and other formats. Up to 512 MB.",
   replace: "Change file",
+  record: "Record audio",
+  recording: "Recording",
+  recordingPaused: "Paused",
+  recordingFile: "recording",
+  pauseRecording: "Pause",
+  resumeRecording: "Resume",
+  finishRecording: "Finish",
+  discardRecording: "Discard",
+  confirmDiscard: "Discard this recording?",
+  saveRecording: "Save recording",
+  replaceRecording:
+    "This recording exists only in this tab and hasn’t been saved. Replace it anyway?",
   language: "Spoken language",
   auto: "Detect automatically",
   english: "English",
@@ -93,6 +105,11 @@ const en = {
   verifying: "Checking wording",
   errorType: "Choose an audio or video file.",
   errorSize: "Choose a recording under 512 MB.",
+  errorMicrophone:
+    "The microphone couldn’t be used. Check whether another app is using it.",
+  errorMicrophoneBlocked:
+    "The browser blocked the microphone. Allow it in the site permissions and try again.",
+  errorMicrophoneMissing: "No microphone was found on this device.",
   errorDecode:
     "This recording couldn’t be read. Try an MP3, M4A, WAV, MP4, or WebM file.",
   errorDuration: "Choose a recording up to two hours long.",
@@ -166,7 +183,7 @@ const pt: Copy = {
   creator: "Feito Por Purcena",
   guide: "Orientações",
   guideSteps: [
-    "Selecione uma gravação de até duas horas.",
+    "Escolha um arquivo ou grave o áudio aqui, com até duas horas.",
     "No primeiro uso, confirme o download dos modelos.",
     "Revise as falas e baixe a transcrição em formato TXT.",
   ],
@@ -193,7 +210,7 @@ const pt: Copy = {
     {
       question: "Quais arquivos posso transcrever?",
       answer:
-        "Escolha um arquivo de áudio ou vídeo que seu navegador consiga abrir, como MP3, WAV, M4A, MP4 ou WebM. Cada gravação pode ter até duas horas e 512 MB.",
+        "Escolha um arquivo de áudio ou vídeo que seu navegador consiga abrir, como MP3, WAV, M4A, MP4 ou WebM. Áudios do WhatsApp também funcionam. Você também pode gravar com o microfone deste dispositivo. Cada gravação pode ter até duas horas e 512 MB.",
     },
     {
       question: "Posso editar e baixar a transcrição?",
@@ -208,6 +225,18 @@ const pt: Copy = {
   drop: "ou solte o arquivo aqui",
   supported: "MP3, WAV, M4A, MP4, WebM e outros formatos. Até 512 MB.",
   replace: "Trocar arquivo",
+  record: "Gravar áudio",
+  recording: "Gravando",
+  recordingPaused: "Em pausa",
+  recordingFile: "gravacao",
+  pauseRecording: "Pausar",
+  resumeRecording: "Retomar",
+  finishRecording: "Concluir",
+  discardRecording: "Descartar",
+  confirmDiscard: "Descartar esta gravação?",
+  saveRecording: "Salvar gravação",
+  replaceRecording:
+    "Esta gravação só existe nesta aba e ainda não foi salva. Substituir mesmo assim?",
   language: "Idioma da fala",
   auto: "Detectar automaticamente",
   english: "Inglês",
@@ -247,6 +276,11 @@ const pt: Copy = {
   verifying: "Conferindo a transcrição",
   errorType: "Escolha um arquivo de áudio ou vídeo.",
   errorSize: "Escolha uma gravação com menos de 512 MB.",
+  errorMicrophone:
+    "Não foi possível usar o microfone. Verifique se ele está em uso em outro aplicativo.",
+  errorMicrophoneBlocked:
+    "O navegador bloqueou o microfone. Libere o acesso nas permissões do site e tente de novo.",
+  errorMicrophoneMissing: "Nenhum microfone foi encontrado neste dispositivo.",
   errorDecode:
     "Não foi possível ler a gravação. Tente um arquivo MP3, M4A, WAV, MP4 ou WebM.",
   errorDuration: "Escolha uma gravação de até duas horas.",

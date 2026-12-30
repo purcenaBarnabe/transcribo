@@ -5,14 +5,18 @@ import {
   FileAudio2,
   Globe,
   LockKeyhole,
-  Paperclip,
   UsersRound,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, DragEvent } from "react";
+import type { FormEvent } from "react";
+import { FileField } from "./components/file-field";
 import { TranscriptEditor } from "./components/transcript-editor";
 import { translations } from "./copy";
 import type { Copy, Locale } from "./copy";
+import { downloadFile } from "./download";
+import { formatSize } from "./format";
+import { useAudioRecorder } from "./recording/use-audio-recorder";
+import { useLeaveWarning } from "./recording/use-leave-warning";
 import { missingModelBytes } from "./transcription/assets";
 import { maxFileBytes } from "./transcription/types";
 import type { Language, Progress, WhisperVariant } from "./transcription/types";
@@ -60,27 +64,15 @@ function modelStatus(progress: Progress, copy: Copy) {
   return copy.loadingWhisper;
 }
 
-function formatSize(bytes: number, locale: Locale) {
-  if (bytes < 1_000_000)
-    return new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit: "kilobyte",
-      maximumFractionDigits: 1,
-    }).format(bytes / 1000);
-  const display =
-    bytes >= 1_000_000_000 ? bytes / 1_000_000_000 : bytes / 1_000_000;
-  return (
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-      display,
-    ) + (bytes >= 1_000_000_000 ? " GB" : " MB")
-  );
-}
-
 export function App() {
   const [locale, setLocale] = useState<Locale>("pt");
   const [file, setFile] = useState<File>();
   const [fileError, setFileError] = useState<"errorType" | "errorSize">();
-  const [dragging, setDragging] = useState(false);
+  const [recorded, setRecorded] = useState<{
+    file: File;
+    seconds: number;
+    saved: boolean;
+  }>();
   const [language, setLanguage] = useState<Language>("auto");
   const [modelChoice, setModelChoice] = useState<ModelChoice>("auto");
   const [fastSpeakers, setFastSpeakers] = useState(false);
@@ -90,7 +82,6 @@ export function App() {
     model: WhisperVariant;
     bytes: number;
   } | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const dirtyResult = useRef<number | null>(null);
   const { job, result, activeResult, start, reset } = useTranscription();
@@ -99,7 +90,14 @@ export function App() {
   const settingsOpen = !result || expandedResult === result.id;
   const copy = translations[locale];
   const busy = job.status === "decoding" || job.status === "running";
-  const screenAwake = useScreenWakeLock(busy);
+  const recorder = useAudioRecorder((audio, seconds) => {
+    setRecorded({ file: audio, seconds, saved: false });
+    accept(audio);
+  });
+  const capturing = recorder.status !== "idle";
+  const unsavedRecording = recorded?.file === file && recorded?.saved === false;
+  useLeaveWarning(capturing || unsavedRecording);
+  const screenAwake = useScreenWakeLock(busy || capturing);
   const missingBytes = modelCache?.bytes ?? null;
   const automaticModelLabel =
     modelChoice === "auto" && modelCache
@@ -180,16 +178,31 @@ export function App() {
       setFileError("errorSize");
       return;
     }
+    if (mayReplaceRecording()) accept(selected);
+  }
+
+  function accept(selected: File) {
     setFileError(undefined);
+    recorder.clearError();
     setFile(selected);
     reset();
   }
 
-  function drop(event: DragEvent) {
-    event.preventDefault();
-    setDragging(false);
-    const selected = event.dataTransfer.files.item(0);
-    if (selected) select(selected);
+  // Audio recorded here has no other copy until it is saved.
+  function mayReplaceRecording() {
+    return !unsavedRecording || window.confirm(copy.replaceRecording);
+  }
+
+  function record() {
+    if (busy || !mayReplaceRecording()) return;
+    setFileError(undefined);
+    void recorder.start(copy.recordingFile);
+  }
+
+  function saveRecording() {
+    if (!recorded) return;
+    downloadFile(recorded.file, recorded.file.name);
+    setRecorded({ ...recorded, saved: true });
   }
 
   function run() {
@@ -206,7 +219,8 @@ export function App() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!file || fileError || busy || missingBytes === null) return;
+    if (!file || fileError || busy || capturing || missingBytes === null)
+      return;
     if (
       result &&
       dirtyResult.current === result.id &&
@@ -357,6 +371,8 @@ export function App() {
                       className="section-heading settings-toggle"
                       aria-expanded={settingsOpen}
                       aria-controls="recording-settings"
+                      // A live microphone must stay in sight.
+                      disabled={capturing}
                       onClick={() =>
                         setExpandedResult(settingsOpen ? undefined : result.id)
                       }
@@ -384,135 +400,64 @@ export function App() {
                 hidden={busy || !settingsOpen}
               >
                 <div className="recording-fields">
-                  <input
-                    ref={picker}
-                    aria-label={copy.file}
-                    type="file"
-                    accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.webm,.flac,.ogg,.opus,.mov"
-                    hidden
-                    disabled={busy}
-                    onChange={(event) => {
-                      const selected = event.target.files?.item(0);
-                      if (selected) select(selected);
-                      event.target.value = "";
-                    }}
+                  <FileField
+                    file={file}
+                    recordedSeconds={
+                      recorded?.file === file ? recorded?.seconds : undefined
+                    }
+                    error={fileError}
+                    recorder={recorder}
+                    screenAwake={screenAwake}
+                    copy={copy}
+                    locale={locale}
+                    onSelect={select}
+                    onRecord={record}
+                    onSaveRecording={saveRecording}
+                    onKeepFile={() => setFileError(undefined)}
                   />
-                  <div
-                    className="file-field"
-                    role="group"
-                    aria-labelledby="file-label"
-                    aria-describedby="file-formats"
-                  >
-                    <span id="file-label" className="field-label">
-                      {copy.file}
-                    </span>
-                    <div
-                      className={`file-slot${file ? " has-file" : ""}${dragging ? " dragging" : ""}`}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        if (!busy) setDragging(true);
-                      }}
-                      onDragLeave={(event) => {
-                        if (
-                          !event.currentTarget.contains(
-                            event.relatedTarget as Node | null,
-                          )
-                        )
-                          setDragging(false);
-                      }}
-                      onDrop={drop}
-                    >
-                      {file ? (
-                        <>
-                          <FileAudio2
-                            className="file-icon"
-                            size={23}
-                            aria-hidden="true"
-                          />
-                          <div className="file-details">
-                            <strong title={file.name}>{file.name}</strong>
-                            <span>{formatSize(file.size, locale)}</span>
-                          </div>
-                          <button
-                            className="plain-button"
-                            type="button"
-                            disabled={busy}
-                            onClick={() => picker.current?.click()}
-                          >
-                            {copy.replace}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            className="plain-button"
-                            type="button"
-                            onClick={() => picker.current?.click()}
-                          >
-                            <Paperclip size={17} aria-hidden="true" />
-                            {copy.choose}
-                          </button>
-                          <span className="file-hint">{copy.drop}</span>
-                        </>
-                      )}
-                    </div>
-                    <p className="field-hint" id="file-formats">
-                      {copy.supported}
-                    </p>
-                    {fileError && (
-                      <p className="notice error" role="alert">
-                        {copy[fileError]}{" "}
-                        {file && (
-                          <button
-                            className="plain-button"
-                            type="button"
-                            onClick={() => setFileError(undefined)}
-                          >
-                            {copy.keepFile(file.name)}
-                          </button>
-                        )}
-                      </p>
-                    )}
-                  </div>
-                  <label className="language-control">
-                    <span className="field-label">{copy.language}</span>
-                    <span className="select-wrap">
-                      <select
-                        value={language}
-                        disabled={busy}
-                        onChange={(event) =>
-                          setLanguage(event.target.value as Language)
-                        }
-                      >
-                        <option value="auto">{copy.auto}</option>
-                        <option value="pt">{copy.portuguese}</option>
-                        <option value="en">{copy.english}</option>
-                      </select>
-                      <ChevronDown size={16} aria-hidden="true" />
-                    </span>
-                  </label>
-                  <div>
-                    <label>
-                      <span className="field-label">{copy.model}</span>
+                  <div className="recording-settings">
+                    <label className="language-control">
+                      <span className="field-label">{copy.language}</span>
                       <span className="select-wrap">
                         <select
-                          value={modelChoice}
+                          value={language}
                           disabled={busy}
-                          aria-describedby="model-hint"
                           onChange={(event) =>
-                            changeModelChoice(event.target.value as ModelChoice)
+                            setLanguage(event.target.value as Language)
                           }
                         >
-                          <option value="auto">{automaticModelLabel}</option>
-                          <option value="small">{copy.mobileModel}</option>
-                          <option value="large">{copy.accurateModel}</option>
+                          <option value="auto">{copy.auto}</option>
+                          <option value="pt">{copy.portuguese}</option>
+                          <option value="en">{copy.english}</option>
                         </select>
                         <ChevronDown size={16} aria-hidden="true" />
                       </span>
                     </label>
-                    <p id="model-hint" className="field-hint">
-                      {copy.modelHint}
-                    </p>
+                    <div>
+                      <label>
+                        <span className="field-label">{copy.model}</span>
+                        <span className="select-wrap">
+                          <select
+                            value={modelChoice}
+                            disabled={busy}
+                            aria-describedby="model-hint"
+                            onChange={(event) =>
+                              changeModelChoice(
+                                event.target.value as ModelChoice,
+                              )
+                            }
+                          >
+                            <option value="auto">{automaticModelLabel}</option>
+                            <option value="small">{copy.mobileModel}</option>
+                            <option value="large">{copy.accurateModel}</option>
+                          </select>
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </span>
+                      </label>
+                      <p id="model-hint" className="field-hint">
+                        {copy.modelHint}
+                      </p>
+                    </div>
                   </div>
                   <details className="options">
                     <summary>{copy.options}</summary>
@@ -599,7 +544,9 @@ export function App() {
                   <button
                     className="primary-button"
                     type="submit"
-                    disabled={!file || !!fileError || missingBytes === null}
+                    disabled={
+                      !file || !!fileError || capturing || missingBytes === null
+                    }
                   >
                     {copy.transcribe}
                   </button>
