@@ -1,0 +1,945 @@
+/*
+  The transcript reads as a court record: names and times in the margin, a
+  double rule, then the text. Controls sit on navy, outside the paper.
+*/
+.transcript {
+  margin-top: 24px;
+}
+
+.transcript[data-picture] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 294px);
+  align-items: start;
+  gap: 28px;
+}
+
+.recording-picture {
+  position: sticky;
+  top: 16px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--navy);
+}
+
+.recording-picture video {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  cursor: pointer;
+}
+
+.sheet {
+  container: sheet / inline-size;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sheet > * {
+  --gutter: 14px;
+  /* From the edge of the sheet to the text of the record. */
+  --margin: 0px;
+}
+
+.sheet > .notice {
+  margin: 12px var(--gutter);
+}
+
+/* Details of the recording */
+
+.transcript-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding: 8px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--band);
+}
+
+.transcript-header h2 {
+  margin: 0;
+  scroll-margin-top: 24px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.transcript-header h2:focus-visible {
+  outline: none;
+}
+
+.transcript-views {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #8595a5;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.transcript-views button {
+  min-height: 34px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--blue);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.transcript-views button:hover {
+  background: var(--band);
+}
+
+.transcript-views button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--surface);
+}
+
+.record-details {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 14px var(--gutter) 15px;
+  border-bottom: 3px double var(--line);
+}
+
+.record-details > div {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+}
+
+.record-details dt {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.record-details dt::after {
+  content: ":";
+}
+
+.record-details dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.record-details .field-hint {
+  margin: 2px 0 0;
+}
+
+.record-file {
+  overflow-wrap: anywhere;
+}
+
+.record-duration {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.record-duration::before {
+  content: " · ";
+}
+
+.record-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #285b43;
+  font-weight: 600;
+}
+
+.record-status svg {
+  flex-shrink: 0;
+}
+
+#transcript-draft {
+  color: var(--blue);
+}
+
+@keyframes speaker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speaker-spinner {
+    animation: speaker-spin 1s linear infinite;
+  }
+}
+
+.speaker-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+/* A field as large as its text: a hidden copy of the value sets the size. */
+.fit-content {
+  display: inline-grid;
+  min-width: 0;
+}
+
+.fit-content::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+}
+
+.fit-content::after,
+.fit-content > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.speaker-names .fit-content {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.speaker-names input {
+  width: 100%;
+  border-radius: 1px;
+  background: transparent;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.28em;
+}
+
+.speaker-names input:hover {
+  text-decoration-color: currentColor;
+}
+
+.speaker-names input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.speaker-names input:focus {
+  text-decoration: none;
+}
+
+/* The record */
+
+.record {
+  position: relative;
+  padding-block: 16px 36px;
+}
+
+.review-hint {
+  margin: 0;
+  padding: 0 var(--gutter) 4px calc(var(--gutter) + var(--margin));
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.turns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 36px;
+  align-items: baseline;
+  column-gap: 10px;
+  /* Leaves room for the outline of the text, which cannot leave the row. */
+  padding: 14px var(--gutter) 4px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+  scroll-margin-block: 16px 110px;
+}
+
+.turn[data-continued] {
+  padding-top: 4px;
+}
+
+.turn-speaker,
+.turn-time,
+.turn-check {
+  position: relative;
+  min-height: 1.8rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1.8rem;
+}
+
+/* A larger target than the text, reaching halfway to the next control. */
+.turn-speaker::after,
+.turn-time::after,
+.turn-check::after {
+  content: "";
+  position: absolute;
+  inset: -10px -5px -2px;
+}
+
+.turn-speaker {
+  grid-area: 1 / 2;
+  justify-self: start;
+  color: var(--ink, var(--muted));
+  font-weight: 650;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.turn-speaker:not([data-ink] *) {
+  font-weight: 500;
+}
+
+.turn-speaker:hover {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.28em;
+}
+
+.turn-time,
+.turn-overlap,
+.turn-check {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.turn svg {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.turn-time {
+  grid-area: 1 / 1;
+  justify-content: end;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-time svg,
+.turn-check {
+  opacity: 0;
+}
+
+.turn-time:hover,
+.turn[data-playback] .turn-time {
+  color: var(--blue);
+}
+
+.turn[data-playback] .turn-time {
+  font-weight: 650;
+}
+
+.turn-text {
+  grid-area: 2 / 1 / auto / -1;
+  display: grid;
+  font: 400 1.0625rem / 1.6 var(--serif);
+}
+
+/* The hidden copy of the text gives the row its baseline. */
+.turn-text::after {
+  align-self: baseline;
+}
+
+.turn-text textarea {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  resize: none;
+  border-radius: 1px;
+  background: transparent;
+  color: inherit;
+}
+
+.turn-text textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The passage being heard, marked as if with a highlighter. */
+.turn[data-playback] .turn-text {
+  background: var(--mark);
+  box-shadow: 0 0 0 4px var(--mark);
+}
+
+.turn-overlap {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  color: #734c19;
+  font-size: 0.875rem;
+}
+
+.turn-check {
+  grid-area: 1 / 3;
+  /* Without its label, the icon has no baseline to share. */
+  align-self: start;
+  justify-content: end;
+  color: var(--blue);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.turn-check span {
+  display: none;
+}
+
+.turn-check:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.turn-check:disabled {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.turn-note {
+  grid-column: 1 / -1;
+  margin: 8px 0 4px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--gold);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.turn-note strong {
+  color: var(--navy);
+  font-weight: 650;
+}
+
+.turn-note del {
+  color: #8a2f2b;
+}
+
+.turn-note ins {
+  color: #285b43;
+  font-weight: 650;
+  text-underline-offset: 0.18em;
+}
+
+.turn-note .text-button {
+  position: relative;
+}
+
+.turn-note .text-button::after {
+  content: "";
+  position: absolute;
+  inset: -8px -7px;
+}
+
+.turn-suggestion p {
+  margin: 0;
+}
+
+.turn-suggestion .text-button + .text-button {
+  margin-inline-start: 14px;
+}
+
+/* A repeated name and the row's tools stay out of sight until needed. */
+.turn[data-continued] .turn-speaker {
+  opacity: 0;
+}
+
+.turn:focus-within :is(.turn-speaker, .turn-time svg, .turn-check),
+.turn[data-playback] .turn-time svg {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .turn:hover :is(.turn-speaker, .turn-time svg, .turn-check) {
+    opacity: 1;
+  }
+
+  .turn:not([data-playback]):hover .turn-text {
+    background: var(--paper);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+}
+
+@media (hover: none) {
+  .turn-time svg {
+    opacity: 0.55;
+  }
+
+  .review-hint span {
+    display: none;
+  }
+}
+
+.transcript-text {
+  display: block;
+  width: 100%;
+  height: clamp(20rem, 62vh, 48rem);
+  resize: vertical;
+  padding: 20px var(--gutter) 28px;
+  border: 0;
+  background: var(--surface);
+  color: inherit;
+  font: 400 1.0625rem / 1.65 var(--serif);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.transcript-text:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Playback and export */
+
+.player {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px var(--gutter) 10px;
+  border-radius: 0 0 2px 2px;
+  background: var(--navy);
+  color: var(--surface);
+}
+
+.player-transport,
+.player-timeline {
+  display: contents;
+}
+
+.player :focus-visible {
+  outline-color: var(--gold);
+  outline-offset: 2px;
+}
+
+.player button,
+.player-speed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player button:hover:not(:disabled),
+.player-speed:hover:not(:disabled) {
+  background: #294966;
+}
+
+.player :disabled {
+  opacity: 0.5;
+}
+
+.player .player-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.player .player-toggle:hover:not(:disabled) {
+  background: #ebc578;
+}
+
+.player-toggle .lucide-play {
+  translate: 1.5px 0;
+}
+
+.player-time {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-timeline > .player-time {
+  grid-row: 1;
+}
+
+.player-timeline > .player-time:last-child {
+  grid-column: 4;
+  justify-self: end;
+}
+
+.player-track {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2 / 5;
+  height: 32px;
+  margin-inline-end: 48px;
+}
+
+.player-track svg {
+  position: absolute;
+  inset: 12px 0;
+  width: 100%;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--band);
+}
+
+.player-track path {
+  fill: color-mix(in oklab, var(--ink, #6b7c8d) 58%, var(--band));
+}
+
+.player-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.player-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.player-track input::-moz-range-thumb {
+  width: 5px;
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.player-speed {
+  appearance: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+.player-speed option {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.player-export {
+  grid-column: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px 8px;
+}
+
+.player-export .notice {
+  flex-basis: 100%;
+  color: var(--navy);
+}
+
+/* Only the icons fit on a phone. The names stay for assistive technology. */
+@container sheet (max-width: 39.99rem) {
+  .player-export button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.player .player-download {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.player .player-download:hover:not(:disabled) {
+  background: var(--band);
+}
+
+/* Speaker of a turn */
+
+.speaker-menu {
+  position: absolute;
+  inset: auto;
+  width: min(280px, calc(100vw - 24px));
+  max-height: min(480px, calc(100vh - 24px));
+  overflow: auto;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--blue);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  box-shadow: 0 12px 32px rgb(24 51 77 / 20%);
+}
+
+.speaker-menu:focus-visible {
+  outline: none;
+}
+
+.speaker-rename,
+.speaker-menu h3 {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.speaker-rename {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.speaker-rename input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 5px;
+  padding: 7px 10px;
+  border: 1px solid #8595a5;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.speaker-rename input:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+.speaker-menu [role="group"] {
+  display: grid;
+}
+
+.speaker-menu h3 {
+  margin-bottom: 3px;
+}
+
+.speaker-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  margin-inline: -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink, var(--muted));
+  font-weight: 650;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.speaker-menu button:hover {
+  background: var(--band);
+}
+
+.speaker-menu .speaker-add {
+  justify-content: start;
+  color: var(--blue);
+}
+
+@container sheet (min-width: 40rem) {
+  .sheet > * {
+    --gutter: 24px;
+    --names: 156px;
+    --times: 62px;
+    --margin: calc(var(--names) + var(--times) + 35px);
+  }
+
+  .record-details > div {
+    grid-template-columns: var(--margin) minmax(0, 1fr);
+  }
+
+  .record::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--gutter) + var(--margin) - 21px);
+    border-left: 3px double var(--line);
+  }
+
+  .turn {
+    grid-template-columns: var(--names) var(--times) minmax(0, 1fr) 36px;
+    column-gap: 0;
+  }
+
+  /* Lower than a line of text, so they never add to the height of a turn. */
+  .turn-speaker,
+  .turn-time {
+    min-height: 0;
+    line-height: 1.6rem;
+  }
+
+  .turn-speaker {
+    grid-area: 1 / 1;
+    font-size: 0.9375rem;
+  }
+
+  .turn-time {
+    grid-area: 1 / 2;
+  }
+
+  .turn-text {
+    grid-area: 1 / 3;
+    margin-inline-start: 35px;
+    font-size: 1.125rem;
+  }
+
+  .turn-overlap {
+    grid-area: 2 / 3;
+    margin-inline-start: 35px;
+  }
+
+  .turn-check {
+    grid-area: 1 / 4;
+  }
+
+  .turn-note {
+    grid-column: 3;
+    margin-inline-start: 35px;
+  }
+
+  /* The margin rule turns gold beside the passage being heard. */
+  .turn[data-playback]::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 0;
+    left: calc(var(--gutter) + var(--margin) - 21px);
+    width: 3px;
+    background: var(--gold);
+  }
+
+  .turn[data-playback][data-continued]::before {
+    top: 0;
+  }
+
+  .transcript-text {
+    padding-inline: calc(var(--gutter) + var(--margin)) 15%;
+    font-size: 1.125rem;
+  }
+
+  .player {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 20px;
+    padding-block: 10px;
+  }
+
+  .player-transport,
+  .player-timeline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .player-timeline {
+    flex: 1;
+  }
+
+  .player-track {
+    flex: 1;
+    margin: 0;
+  }
+
+  .player-export {
+    grid-column: auto;
+  }
+}
+
+@container sheet (min-width: 62rem) {
+  .sheet > * {
+    --names: 184px;
+  }
+
+  .turn {
+    grid-template-columns:
+      var(--names) var(--times) minmax(0, 41rem)
+      auto minmax(0, 1fr);
+  }
+
+  .turn-overlap {
+    grid-area: 1 / 4;
+    margin-inline-start: 24px;
+  }
+
+  .turn-check {
+    grid-area: 1 / 5;
+    align-self: baseline;
+    justify-self: start;
+    min-height: 0;
+    margin-inline-start: 24px;
+    line-height: 1.6rem;
+  }
+
+  .turn-check span {
+    display: inline;
+  }
+
+  .turn-overlap + .turn-check {
+    align-self: start;
+    min-height: 1.8rem;
+    margin-inline-start: 12px;
+  }
+
+  .turn-overlap + .turn-check span {
+    display: none;
+  }
+
+  /* A suggestion is answered from the margin, in line with its first words. */
+  .turn-suggestion {
+    grid-column: 3 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .turn-suggestion > div {
+    grid-column: 2 / -1;
+    margin-inline-start: 24px;
+  }
+
+  .turn-suggestion .text-button {
+    padding: 0;
+  }
+
+  .turn-speaker {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .transcript[data-picture] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .recording-picture {
+    position: static;
+    order: -1;
+  }
+
+  .recording-picture video {
+    max-height: 40vh;
+  }
+}

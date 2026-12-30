@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parakeetModels } from "./assets";
 import { decodeRecording } from "./audio";
 import type { PassageRequest, PassageResponse } from "./passage.worker";
 import { sampleRate, type Turn } from "./types";
 import { inferenceBudget } from "./use-transcription";
 
-type Message =
+export type PassageMessage =
   "checkingPassage" | "sameWording" | "noPassageWords" | "verificationWarning";
 
 export function usePassageCheck(file: File) {
-  const [state, setState] = useState<{ index: number; message: Message }>();
+  const [state, setState] = useState<{
+    index: number;
+    message: PassageMessage;
+  }>();
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), [file]);
 
@@ -85,8 +88,9 @@ export function usePassageCheck(file: File) {
     }
   }
   return {
-    check,
-    cancel,
+    // Both only touch refs and state setters, so memoized rows can keep them.
+    check: useCallback(check, [file]),
+    cancel: useCallback(cancel, []),
     state,
     pending: state?.message === "checkingPassage",
   };

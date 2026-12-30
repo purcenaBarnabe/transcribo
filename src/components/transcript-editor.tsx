@@ -1,25 +1,19 @@
-import {
-  AudioLines,
-  Check,
-  CheckCircle2,
-  Clipboard,
-  LoaderCircle,
-  CirclePause,
-  Download,
-  Play,
-  Plus,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { usePassageCheck } from "../transcription/use-passage-check";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { Copy } from "../copy";
-import { suggestSpeakerLabels } from "../transcription/speaker-labels";
-import {
-  editTranscript,
-  transcriptParts,
-  formatTime,
-  preserveDraftEdits,
-} from "../transcription/transcript";
+import { turnAt } from "../transcription/transcript";
 import type { Transcript, Turn } from "../transcription/types";
+import { usePassageCheck } from "../transcription/use-passage-check";
+import { usePlayback } from "../transcription/use-playback";
+import type { Playback } from "../transcription/use-playback";
+import { useTranscriptEdits } from "../transcription/use-transcript-edits";
+import type { TranscriptEdits } from "../transcription/use-transcript-edits";
+import { PlayerBar } from "./player-bar";
+import { SpeakerMenu } from "./speaker-menu";
+import type { SpeakerMenuTarget } from "./speaker-menu";
+import { TranscriptHeader } from "./transcript-header";
+import type { TranscriptView } from "./transcript-header";
+import { TurnList } from "./turn-list";
 
 type Props = {
   file: File;
@@ -30,6 +24,42 @@ type Props = {
   onEdit: () => void;
 };
 
+const inkCount = 8;
+
+// Speakers given the same name share an ink, as they share a label in the text.
+function speakerInks({ speakers, labelOf }: TranscriptEdits) {
+  const inks = new Map<string, number>();
+  for (const speaker of speakers) {
+    const label = labelOf(speaker);
+    if (!inks.has(label)) inks.set(label, inks.size % inkCount);
+  }
+  return (speaker: number | null) =>
+    speaker === null ? undefined : inks.get(labelOf(speaker));
+}
+
+// Escape plays or pauses without leaving the text being corrected.
+function usePlaybackKey(
+  section: RefObject<HTMLElement | null>,
+  toggle: () => void,
+) {
+  useEffect(() => {
+    function press(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.repeat || event.isComposing) return;
+      const focused = document.activeElement;
+      if (
+        section.current?.closest("[inert]") ||
+        document.querySelector("dialog[open], :popover-open") ||
+        (focused !== document.body && !section.current?.contains(focused))
+      )
+        return;
+      event.preventDefault();
+      toggle();
+    }
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, [section, toggle]);
+}
+
 export function TranscriptEditor({
   file,
   source,
@@ -38,410 +68,169 @@ export function TranscriptEditor({
   copy,
   onEdit,
 }: Props) {
-  const [turns, setTurns] = useState(source.turns);
-  const [previousSource, setPreviousSource] = useState(source);
-  if (previousSource !== source) {
-    setTurns(preserveDraftEdits(source.turns, turns, previousSource.turns));
-    setPreviousSource(source);
-  }
-  const [extraSpeakers, setExtraSpeakers] = useState<number[]>([]);
-  const speakers = [
-    ...extraSpeakers,
-    ...new Set(
-      source.turns.flatMap(({ speaker }) =>
-        speaker === null ? [] : [speaker],
-      ),
-    ),
-  ];
-  const [names, setNames] = useState<Record<number, string>>({});
-  const suggestions = useMemo(
-    () => suggestSpeakerLabels(source.turns),
-    [source],
-  );
-  const [view, setView] = useState<"text" | "review">("text");
-  const [copyState, setCopyState] = useState<"idle" | "done" | "error">("idle");
-  const [url, setUrl] = useState<string>();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const player = useRef<HTMLMediaElement | null>(null);
-  const video =
-    file.type.startsWith("video/") || /\.(mp4|webm|mov|mkv)$/i.test(file.name);
-
-  useEffect(() => {
-    const objectUrl = URL.createObjectURL(file);
-    setUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "start" });
-  }, []);
-
-  function speakerName(speaker: number) {
-    const suggestion = suggestions.get(speaker);
-    return (
-      names[speaker] ??
-      (suggestion && ("name" in suggestion ? suggestion.name : copy.judge)) ??
-      ""
-    );
-  }
-
-  function label(speaker: number | null) {
-    if (speaker === null) return copy.unassigned;
-    return speakerName(speaker).trim() || `${copy.speaker} ${speaker + 1}`;
-  }
-
+  const edits = useTranscriptEdits(source, copy, onEdit);
+  const { turns, updateTurn, suggestWording } = edits;
+  const playback = usePlayback(file, turns);
+  const { playTurn, seek } = playback;
   const passage = usePassageCheck(file);
-  async function checkPassage(index: number) {
-    const alternative = await passage.check(
-      index,
-      turns[index],
-      copy.downloadPassageModel,
-    );
-    if (alternative) {
-      setTurns((old) =>
-        old.map((turn, i) => (i === index ? { ...turn, alternative } : turn)),
-      );
-    }
-  }
+  const { check, cancel } = passage;
+  const [view, setView] = useState<TranscriptView>("turns");
+  const [menu, setMenu] = useState<SpeakerMenuTarget>();
+  const section = useRef<HTMLElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const inkOf = speakerInks(edits);
+  usePlaybackKey(section, playback.toggle);
 
-  const [page, setPage] = useState(0);
-  const pageSize = 50;
-  const parts = transcriptParts(turns, label, copy.overlap);
-  const text = parts.map((part) => part.value).join("");
+  const checkTurn = useCallback(
+    async (index: number, turn: Turn) => {
+      const wording = await check(index, turn, copy.downloadPassageModel);
+      if (wording) suggestWording(index, wording);
+    },
+    [check, suggestWording, copy],
+  );
+  const actions = useMemo(
+    () => ({
+      play: playTurn,
+      openSpeakers: (index: number, anchor: HTMLElement) =>
+        setMenu((open) =>
+          open?.anchor === anchor ? undefined : { index, anchor },
+        ),
+      change: updateTurn,
+      check: checkTurn,
+      cancelCheck: cancel,
+    }),
+    [playTurn, updateTurn, checkTurn, cancel],
+  );
 
-  function updateTurn(index: number, change: Partial<Turn>) {
-    onEdit();
-    setTurns((old) =>
-      old.map((turn, i) => (i === index ? { ...turn, ...change } : turn)),
-    );
-    setCopyState("idle");
-  }
-
-  function jump(start: number) {
-    if (!player.current) return;
-    player.current.currentTime = start;
-    void player.current.play().catch(() => {});
-  }
-
-  function download() {
-    const objectUrl = URL.createObjectURL(
-      new Blob([text], { type: "text/plain;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = `${file.name.replace(/\.[^.]+$/, "")}.txt`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
-  }
-
-  async function copyTranscript() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyState("done");
-    } catch {
-      setCopyState("error");
-    }
+  function seekTo(time: number) {
+    seek(time);
+    const row = list.current?.children[turnAt(turns, time) ?? 0];
+    row?.scrollIntoView({ block: "center" });
   }
 
   return (
-    <section className="transcript" aria-labelledby="transcript-title">
-      <header className="transcript-header">
-        <div>
-          <h2
-            id="transcript-title"
-            ref={heading}
-            tabIndex={-1}
-            aria-describedby={
-              draft ? "transcript-draft" : "transcript-complete"
-            }
-          >
-            {copy.transcript} · {file.name}
-          </h2>
-          <p
-            id={draft ? "transcript-draft" : "transcript-complete"}
-            className="transcript-complete"
-            role="status"
-          >
-            {pending ? (
-              <LoaderCircle
-                className="speaker-spinner"
-                size={18}
-                aria-hidden="true"
-              />
-            ) : draft ? (
-              <CirclePause size={18} aria-hidden="true" />
-            ) : (
-              <CheckCircle2 size={18} aria-hidden="true" />
-            )}
-            {draft
-              ? pending
-                ? copy.draft
-                : copy.interruptedDraft
-              : copy.complete}
-          </p>
-        </div>
-        {turns.length > 0 && (
-          <div className="actions">
-            <button
-              className="plain-button"
-              type="button"
-              onClick={() => void copyTranscript()}
-            >
-              {copyState === "done" ? (
-                <Check size={16} />
-              ) : (
-                <Clipboard size={16} />
-              )}
-              {copyState === "done" ? copy.copied : copy.copy}
-            </button>
-            <button className="plain-button" type="button" onClick={download}>
-              <Download size={16} /> {copy.download}
-            </button>
+    <section
+      ref={section}
+      className="transcript"
+      aria-labelledby="transcript-title"
+      data-picture={playback.hasPicture || undefined}
+    >
+      <div className="sheet">
+        <TranscriptHeader
+          fileName={file.name}
+          duration={playback.duration}
+          draft={draft}
+          pending={pending}
+          edits={edits}
+          inkOf={inkOf}
+          view={view}
+          copy={copy}
+          onView={setView}
+        />
+        <Warnings source={source} copy={copy} />
+        {turns.length === 0 ? (
+          <p className="notice">{copy.noSpeech}</p>
+        ) : view === "text" ? (
+          <FullText edits={edits} copy={copy} />
+        ) : (
+          <div className="record">
+            <p className="review-hint">
+              {pending ? copy.howToStart : copy.howToReview}{" "}
+              <span>{copy.howToPause}</span>
+            </p>
+            <TurnList
+              list={list}
+              turns={turns}
+              labelOf={edits.labelOf}
+              inkOf={inkOf}
+              playback={playback}
+              pending={pending}
+              passage={passage}
+              copy={copy}
+              actions={actions}
+            />
           </div>
         )}
-      </header>
-      {copyState === "error" && (
-        <p role="status" className="notice">
-          {copy.copyError}
-        </p>
-      )}
-      {source.warnings.map((warning) => (
-        <p key={warning} role="status" className="notice">
-          {warning === "speaker-detection"
-            ? copy.speakerWarning
-            : copy.verificationWarning}
-        </p>
-      ))}
-      {turns.length > 0 && (
-        <div className="transcript-controls">
-          <div
-            className="transcript-views"
-            role="group"
-            aria-label={copy.transcriptView}
-          >
-            <button
-              type="button"
-              className="plain-button"
-              aria-pressed={view === "text"}
-              onClick={() => {
-                player.current?.pause();
-                setView("text");
-              }}
-            >
-              {copy.fullText}
-            </button>
-            <button
-              type="button"
-              className="plain-button"
-              aria-pressed={view === "review"}
-              onClick={() => setView("review")}
-            >
-              {copy.reviewTurns}
-            </button>
-          </div>
-          {suggestions.size > 0 && (
-            <p className="field-hint">{copy.suggestedSpeakers}</p>
-          )}
-        </div>
-      )}
-      {turns.length === 0 ? (
-        <p className="notice">{copy.noSpeech}</p>
-      ) : view === "text" ? (
-        <textarea
-          className="transcript-text"
-          aria-label={copy.fullText}
-          value={text}
-          onChange={(event) => {
-            onEdit();
-            setTurns(editTranscript(turns, parts, text, event.target.value));
-            setCopyState("idle");
-          }}
+        {turns.length > 0 && (
+          <PlayerBar
+            playback={playback}
+            turns={turns}
+            inkOf={inkOf}
+            fileName={file.name}
+            getText={() => edits.fullText().text}
+            copy={copy}
+            onSeek={seekTo}
+          />
+        )}
+      </div>
+      <Recording file={file} playback={playback} copy={copy} />
+      {menu && (
+        <SpeakerMenu
+          key={menu.index}
+          target={menu}
+          edits={edits}
+          inkOf={inkOf}
+          copy={copy}
+          onClose={() => setMenu((open) => (open === menu ? undefined : open))}
         />
-      ) : (
-        <>
-          <div className="transport">
-            {video ? (
-              <video
-                src={url}
-                preload="metadata"
-                controls
-                playsInline
-                aria-label={copy.recordingPlayer}
-                ref={(element) => {
-                  player.current = element;
-                }}
-              />
-            ) : (
-              <audio
-                src={url}
-                preload="metadata"
-                controls
-                aria-label={copy.recordingPlayer}
-                ref={(element) => {
-                  player.current = element;
-                }}
-              />
-            )}
-          </div>
-          <details className="speaker-settings" hidden={pending}>
-            <summary>{copy.rename}</summary>
-            <div className="speaker-names">
-              {speakers.map((speaker) => (
-                <label key={speaker}>
-                  {`${copy.speaker} ${speaker + 1}`}
-                  <input
-                    value={speakerName(speaker)}
-                    placeholder={`${copy.speaker} ${speaker + 1}`}
-                    onChange={(event) => {
-                      onEdit();
-                      setNames({ ...names, [speaker]: event.target.value });
-                      setCopyState("idle");
-                    }}
-                  />
-                </label>
-              ))}
-              <button
-                className="plain-button"
-                type="button"
-                onClick={() =>
-                  setExtraSpeakers([
-                    ...extraSpeakers,
-                    Math.max(-1, ...speakers) + 1,
-                  ])
-                }
-              >
-                <Plus size={16} /> {copy.manualSpeaker}
-              </button>
-            </div>
-          </details>
-          {turns.length > pageSize && (
-            <div className="actions">
-              <button
-                className="plain-button"
-                disabled={!page}
-                onClick={() => setPage(page - 1)}
-              >
-                {copy.previous}
-              </button>
-              <span role="status">
-                {page + 1} / {Math.ceil(turns.length / pageSize)}
-              </span>
-              <button
-                className="plain-button"
-                disabled={(page + 1) * pageSize >= turns.length}
-                onClick={() => setPage(page + 1)}
-              >
-                {copy.next}
-              </button>
-            </div>
-          )}
-          <ol className="turns">
-            {turns
-              .slice(page * pageSize, (page + 1) * pageSize)
-              .map((turn, localIndex) => {
-                const index = page * pageSize + localIndex;
-                return (
-                  <li key={index} className="turn">
-                    <button
-                      type="button"
-                      className="timecode"
-                      onClick={() => jump(turn.start)}
-                      aria-label={`${copy.replay} ${formatTime(turn.start)}`}
-                    >
-                      <Play size={13} /> {formatTime(turn.start)}
-                    </button>
-                    <div className="turn-body">
-                      <div className="turn-heading">
-                        <select
-                          aria-label={`${copy.speaker} · ${formatTime(turn.start)}`}
-                          disabled={pending}
-                          value={turn.speaker ?? ""}
-                          onChange={(event) =>
-                            updateTurn(index, {
-                              speaker:
-                                event.target.value === ""
-                                  ? null
-                                  : Number(event.target.value),
-                            })
-                          }
-                        >
-                          <option value="">{copy.unassigned}</option>
-                          {speakers.map((speaker) => (
-                            <option key={speaker} value={speaker}>
-                              {label(speaker)}
-                            </option>
-                          ))}
-                        </select>
-                        {turn.overlap && (
-                          <span className="overlap">
-                            <AudioLines size={14} /> {copy.overlap}
-                          </span>
-                        )}
-                      </div>
-                      <textarea
-                        aria-label={`${copy.transcript} · ${formatTime(turn.start)}`}
-                        value={turn.text}
-                        rows={Math.min(
-                          10,
-                          Math.max(2, Math.ceil(turn.text.length / 72)),
-                        )}
-                        onChange={(event) =>
-                          updateTurn(index, { text: event.target.value })
-                        }
-                      />
-                      {!pending && !turn.alternative && (
-                        <div className="actions">
-                          <button
-                            type="button"
-                            className="plain-button"
-                            disabled={passage.pending}
-                            onClick={() => void checkPassage(index)}
-                          >
-                            {copy.checkPassage}
-                          </button>
-                          {passage.state?.index === index && (
-                            <span role="status">
-                              {copy[passage.state.message]}
-                            </span>
-                          )}
-                          {passage.pending &&
-                            passage.state?.index === index && (
-                              <button
-                                type="button"
-                                className="plain-button"
-                                onClick={passage.cancel}
-                              >
-                                {copy.cancel}
-                              </button>
-                            )}
-                        </div>
-                      )}
-                      {turn.alternative && (
-                        <details className="alternative">
-                          <summary>{copy.alternative}</summary>
-                          <p>{turn.alternative}</p>
-                          <button
-                            className="plain-button"
-                            type="button"
-                            onClick={() =>
-                              updateTurn(index, {
-                                text: turn.alternative,
-                                alternative: undefined,
-                              })
-                            }
-                          >
-                            {copy.useAlternative}
-                          </button>
-                        </details>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-          </ol>
-        </>
       )}
     </section>
+  );
+}
+
+function Warnings({ source, copy }: { source: Transcript; copy: Copy }) {
+  return source.warnings.map((warning) => (
+    <p key={warning} role="status" className="notice">
+      {warning === "speaker-detection"
+        ? copy.speakerWarning
+        : copy.verificationWarning}
+    </p>
+  ));
+}
+
+function FullText({ edits, copy }: { edits: TranscriptEdits; copy: Copy }) {
+  const current = edits.fullText();
+  return (
+    <textarea
+      className="transcript-text"
+      aria-label={copy.fullText}
+      value={current.text}
+      onChange={(event) => edits.replaceText(current, event.target.value)}
+    />
+  );
+}
+
+function Recording({
+  file,
+  playback,
+  copy,
+}: {
+  file: File;
+  playback: Playback;
+  copy: Copy;
+}) {
+  // Some systems report audio-only WebM and MP4 files as video, so the picture
+  // stays hidden until the browser finds one.
+  const mayHavePicture =
+    !file.type.startsWith("audio/") &&
+    (file.type.startsWith("video/") ||
+      /\.(mp4|webm|mov|mkv)$/i.test(file.name));
+  if (!mayHavePicture) return <audio {...playback.mediaProps} />;
+  return (
+    <div className="recording-picture" hidden={!playback.hasPicture}>
+      <video
+        {...playback.mediaProps}
+        playsInline
+        aria-label={copy.recordingPlayer}
+        onClick={() => {
+          if (!document.fullscreenElement) playback.toggle();
+        }}
+        // Full screen brings the browser's own controls, including the volume.
+        onDoubleClick={({ currentTarget }) => {
+          if (!document.fullscreenElement)
+            void currentTarget.requestFullscreen?.().catch(() => {});
+        }}
+      />
+    </div>
   );
 }

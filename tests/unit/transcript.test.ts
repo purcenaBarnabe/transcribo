@@ -7,6 +7,7 @@ import {
   exportText,
   formatTime,
   preserveDraftEdits,
+  turnAt,
 } from "../../src/transcription/transcript";
 
 describe("speaker turns", () => {
@@ -65,6 +66,20 @@ describe("speaker turns", () => {
     );
     expect(turns).toHaveLength(2);
     expect(formatTime(3723.96)).toEqual("1:02:03");
+  });
+
+  it("finds the turn being played, including the pause after it", () => {
+    const turns = [1, 4, 9].map((start) => ({
+      speaker: 0,
+      start,
+      end: start + 2,
+      text: "Sim.",
+      overlap: false,
+    }));
+    expect([0, 1, 3.5, 3.97, 8, 60].map((time) => turnAt(turns, time))).toEqual(
+      [undefined, 0, 0, 1, 1, 2],
+    );
+    expect(turnAt([], 5)).toBeUndefined();
   });
 });
 

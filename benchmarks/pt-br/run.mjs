@@ -65,6 +65,7 @@ try {
     if (!(await page.locator("#transcript-complete").count()))
       throw Error(await page.locator("[role=alert]").innerText());
     const timing = await page.evaluate(() => window.benchTiming);
+    await page.getByRole("button", { name: "Full text" }).click();
     const seconds = Object.fromEntries(
       Object.entries(timing).map(([phase, at]) => [phase, (at - start) / 1000]),
     );

@@ -8,7 +8,7 @@ import {
   Paperclip,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, DragEvent } from "react";
 import { TranscriptEditor } from "./components/transcript-editor";
 import { translations } from "./copy";
@@ -94,6 +94,7 @@ export function App() {
   const confirmation = useRef<HTMLDialogElement>(null);
   const dirtyResult = useRef<number | null>(null);
   const { job, result, activeResult, start, reset } = useTranscription();
+  const resultId = result?.id ?? null;
   const [expandedResult, setExpandedResult] = useState<number>();
   const settingsOpen = !result || expandedResult === result.id;
   const copy = translations[locale];
@@ -229,6 +230,10 @@ export function App() {
         ? 3
         : 2;
 
+  const markEdited = useCallback(() => {
+    dirtyResult.current = resultId;
+  }, [resultId]);
+
   return (
     <div className="shell">
       <a className="skip-link" href="#content">
@@ -286,7 +291,7 @@ export function App() {
           <h1>{copy.title}</h1>
           <p>{copy.description}</p>
         </div>
-        <div className="workspace">
+        <div className={result ? "workspace has-transcript" : "workspace"}>
           <div className="workspace-main">
             <section className="recording">
               {busy ? (
@@ -610,9 +615,7 @@ export function App() {
               <div inert={busy && !activeResult}>
                 <TranscriptEditor
                   key={result.id}
-                  onEdit={() => {
-                    dirtyResult.current = result.id;
-                  }}
+                  onEdit={markEdited}
                   file={result.file}
                   draft={result.draft}
                   pending={result.draft && busy && activeResult}

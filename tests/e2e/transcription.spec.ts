@@ -82,6 +82,12 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await page.getByRole("button", { name: "Transcribe", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
+  const bySpeaker = page.getByRole("button", { name: "By speaker" });
+  await expect(bySpeaker).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Play from 00:00" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Full text" }).click();
   const fullText = page.locator(".transcript-text");
   await expect(fullText).toHaveValue(/\[00:00\] Alex Morgan/);
   await expect(fullText).toHaveValue(/The hearing began/);
@@ -99,30 +105,30 @@ test("transcribes, reviews wording, renames a speaker, and downloads a local tra
   await expect(
     page.getByRole("button", { name: "Play from 00:00" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Review speaker turns" }).click();
-  await expect(
-    page.getByRole("button", { name: "Play from 00:00" }),
-  ).toBeVisible();
+  await bySpeaker.click();
   await expect(
     page.getByRole("textbox", { name: "Transcript · 00:00" }),
   ).toHaveValue(/^Court opened/);
   await expect(page.getByText("Overlapping speech")).toBeVisible();
-  await page.getByText("Compare wording").click();
-  await page.getByRole("button", { name: "Use this wording" }).click();
+  const suggestion = page.getByRole("group", { name: "Second model" });
+  await expect(suggestion.locator("del").first()).toHaveText("Court");
+  await expect(suggestion.locator("ins")).toHaveText("The hearing");
+  await suggestion.getByRole("button", { name: "Accept" }).press("Enter");
+  await expect(suggestion).toHaveCount(0);
+  await expect(
+    page.getByRole("textbox", { name: "Transcript · 00:00" }),
+  ).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Transcript · 00:00" }),
   ).toHaveValue("The hearing opened.");
 
-  await page.getByText("Edit speaker names").click();
   await expect(page.getByLabel("Speaker 1", { exact: true })).toHaveValue(
     "Alex Morgan",
   );
   await page.getByLabel("Speaker 1", { exact: true }).fill("Court clerk");
   await expect(
-    page
-      .getByRole("combobox", { name: "Speaker · 00:00" })
-      .locator("option:checked"),
-  ).toHaveText("Court clerk");
+    page.getByRole("button", { name: "Speaker · 00:00: Court clerk" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Full text" }).click();
   await expect(fullText).toHaveValue(/\[00:00\] Court clerk/);
   await expect(fullText).toHaveValue(/The hearing opened/);
@@ -157,11 +163,15 @@ test("keeps corrections through rejected files and failed replacements", async (
   const submit = page.getByRole("button", { name: "Transcribe", exact: true });
   await submit.click();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
-  await page.getByRole("button", { name: "Review speaker turns" }).click();
   const editor = page.getByRole("textbox", { name: "Transcript · 00:00" });
   await editor.fill("Corrected wording");
-  const speaker = page.getByRole("combobox", { name: "Speaker · 00:00" });
-  await speaker.selectOption("1");
+  const speaker = page.getByRole("button", { name: /^Speaker · 00:00/ });
+  await speaker.click();
+  await page
+    .getByRole("dialog", { name: "Speaker · 00:00" })
+    .getByRole("button", { name: "Speaker 2" })
+    .click();
+  await expect(speaker).toHaveText("Speaker 2");
   await page.getByRole("button", { name: "Recording details" }).click();
   const picker = page.locator("input[type=file]");
   await picker.setInputFiles({
@@ -185,7 +195,7 @@ test("keeps corrections through rejected files and failed replacements", async (
   await page.getByRole("button", { name: "Download and transcribe" }).click();
   await expect(page.getByRole("alert")).toContainText("couldn’t be read");
   await expect(editor).toHaveValue("Corrected wording");
-  await expect(speaker).toHaveValue("1");
+  await expect(speaker).toHaveText("Speaker 2");
 });
 
 test.describe("English system locale", () => {
@@ -217,6 +227,7 @@ test("uses a Portuguese system locale and remembers an explicit English preferen
   await page.getByLabel("Idioma da fala").selectOption("pt");
   await page.getByRole("button", { name: "Transcrever", exact: true }).click();
   await page.getByRole("button", { name: "Baixar e transcrever" }).click();
+  await page.getByRole("button", { name: "Texto integral" }).click();
   await expect(page.locator(".transcript-text")).toHaveValue(
     /A audiência começou/,
   );
@@ -388,6 +399,7 @@ test.describe("mobile transcription", () => {
       page.getByRole("status").filter({ hasText: "Transcrevendo" }),
     ).toContainText("Etapa 2 de 3");
     await expect(page.getByRole("status")).toHaveText("Transcrição concluída");
+    await page.getByRole("button", { name: "Texto integral" }).click();
     await expect(page.locator(".transcript-text")).toHaveValue(
       /\[00:00\] Locutor 1\nGravação de teste\./,
     );
@@ -417,16 +429,14 @@ test("checks only the selected clip and waits for the reviewer to apply the sugg
   await page.getByLabel("Spoken language").selectOption("en");
   await page.getByRole("button", { name: "Transcribe", exact: true }).click();
   await page.getByRole("button", { name: "Download and transcribe" }).click();
-  await page.getByRole("button", { name: "Review speaker turns" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Check this passage" })
     .first()
     .click();
-  await page.getByText("Compare wording").click();
   const editor = page.getByRole("textbox", { name: "Transcript · 00:00" });
   await expect(editor).toHaveValue(/The hearing began/);
-  await page.getByRole("button", { name: "Use this wording" }).click();
+  await page.getByRole("button", { name: "Accept" }).click();
   await expect(editor).toHaveValue("The corrected wording.");
 });
 
@@ -461,7 +471,6 @@ test("retains an edited draft when the speaker labels arrive", async ({
   await expect(
     page.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Review speaker turns" }).click();
   const field = page.getByRole("textbox", { name: "Transcript · 00:00" });
   await field.fill("Minha correção.");
   await page.evaluate(() => {
@@ -470,12 +479,88 @@ test("retains an edited draft when the speaker labels arrive", async ({
     c.close();
   });
   await expect(page.locator("#transcript-complete")).toBeVisible();
+  await expect(field).toBeFocused();
   await expect(settings).toHaveAttribute("aria-expanded", "false");
   await settings.click();
   await expect(page.getByLabel("Spoken language")).toBeVisible();
   await expect(page.locator(".speaker-spinner")).toHaveCount(0);
   await expect(field).toHaveValue("Minha correção.");
   await expect(
-    page.getByRole("combobox", { name: "Speaker · 00:00" }),
-  ).toHaveValue("1");
+    page.getByRole("button", { name: "Speaker · 00:00: Speaker 2" }),
+  ).toBeVisible();
+});
+
+test("reviews turns with the keyboard and names speakers in place", async ({
+  page,
+  context,
+}) => {
+  await context.route(workerScript, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      headers: { "Cross-Origin-Embedder-Policy": "require-corp" },
+      body: `self.onmessage = () => {
+        const turn = (speaker, start, text) => ({speaker, start, end: start + 0.4, text, overlap: false});
+        self.postMessage({type: "result", transcript: {warnings: [], turns: [
+          turn(0, 0, "Can you hear me?"), turn(0, 0.5, "Please answer."),
+          turn(1, 1, "Yes."), turn(0, 2, "Thank you.")
+        ]}});
+      };`,
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await chooseRecording(page);
+  await page.getByRole("button", { name: "Transcribe", exact: true }).click();
+  await page.getByRole("button", { name: "Download and transcribe" }).click();
+
+  // The arrow keys and Escape work without leaving the text.
+  const fields = page.getByRole("textbox", { name: /^Transcript · / });
+  await fields.first().click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowDown");
+  await expect(fields.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(fields.first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  const pause = page.getByRole("button", { name: "Pause", exact: true });
+  await expect(pause).toBeVisible();
+  await expect(fields.first()).toBeFocused();
+  await pause.click();
+  await expect(
+    page.getByRole("button", { name: "Play", exact: true }),
+  ).toBeVisible();
+
+  // Seeking marks the turn at that time.
+  const position = page.getByRole("slider", {
+    name: "Position in the recording",
+  });
+  await position.focus();
+  await page.keyboard.press("End");
+  await expect(position).toHaveAttribute("aria-valuetext", "00:03 of 00:03");
+  await expect(page.locator(".turn").last()).toHaveAttribute(
+    "data-playback",
+    "current",
+  );
+
+  // Naming applies to every turn. Choosing someone else changes only one.
+  const speakers = page.getByRole("button", { name: /^Speaker · / });
+  await speakers.first().click();
+  await page.getByLabel("Name in every turn").fill("Clerk");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(speakers).toHaveText(["Clerk", "Clerk", "Speaker 2", "Clerk"]);
+  await speakers.last().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Add speaker" })
+    .click();
+  await page.keyboard.type("Counsel");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(speakers).toHaveText(["Clerk", "Clerk", "Speaker 2", "Counsel"]);
+  await page.getByRole("button", { name: "Full text" }).click();
+  await expect(page.locator(".transcript-text")).toHaveValue(
+    "[00:00] Clerk\nCan you hear me? Please answer.\n\n[00:01] Speaker 2\nYes.\n\n[00:02] Counsel\nThank you.",
+  );
 });

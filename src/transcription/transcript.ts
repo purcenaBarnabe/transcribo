@@ -210,6 +210,19 @@ export function addAlternatives(turns: Turn[], words: TimedWord[]): Turn[] {
   });
 }
 
+// The turn being heard at a given time. Pauses belong to the turn before them.
+export function turnAt(turns: Turn[], time: number) {
+  let low = 0;
+  let high = turns.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    // Media elements can land slightly before the requested position.
+    if (turns[middle].start <= time + 0.05) low = middle + 1;
+    else high = middle;
+  }
+  return low ? low - 1 : undefined;
+}
+
 export function formatTime(seconds: number) {
   const value = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(value / 3600);
