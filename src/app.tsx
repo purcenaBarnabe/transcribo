@@ -10,16 +10,17 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { FileField } from "./components/file-field";
+import { ProgressPanel } from "./components/progress-panel";
 import { TranscriptEditor } from "./components/transcript-editor";
 import { translations } from "./copy";
-import type { Copy, Locale } from "./copy";
+import type { Locale } from "./copy";
 import { downloadFile } from "./download";
 import { formatSize } from "./format";
 import { useAudioRecorder } from "./recording/use-audio-recorder";
 import { useLeaveWarning } from "./recording/use-leave-warning";
 import { missingModelBytes } from "./transcription/assets";
 import { maxFileBytes } from "./transcription/types";
-import type { Language, Progress, WhisperVariant } from "./transcription/types";
+import type { Language, WhisperVariant } from "./transcription/types";
 import { useScreenWakeLock } from "./transcription/use-screen-wake-lock";
 import {
   isMobileDevice,
@@ -53,15 +54,6 @@ function initialModelChoice(): ModelChoice {
   } catch {
     return "auto";
   }
-}
-
-function modelStatus(progress: Progress, copy: Copy) {
-  if (progress.phase === "transcribing") return copy.transcribing;
-  if (progress.phase === "speakers") return copy.detecting;
-  if (progress.phase === "verifying") return copy.verifying;
-  if (progress.model === "parakeet") return copy.loadingParakeet;
-  if (progress.model === "diarization") return copy.loadingSpeakers;
-  return copy.loadingWhisper;
 }
 
 export function App() {
@@ -234,16 +226,6 @@ export function App() {
     }
   }
 
-  const progress = job.status === "running" ? job.progress : undefined;
-  const stepCount = verify ? 4 : 3;
-  const step = !progress
-    ? 1
-    : progress.phase === "verifying" || progress.model === "parakeet"
-      ? 4
-      : progress.phase === "speakers" || progress.model === "diarization"
-        ? 3
-        : 2;
-
   const markEdited = useCallback(() => {
     dirtyResult.current = resultId;
   }, [resultId]);
@@ -309,55 +291,16 @@ export function App() {
           <div className="workspace-main">
             <section className="recording">
               {busy ? (
-                <div className="progress">
-                  <div className="loading-wave" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <div className="progress-content">
-                    <div className="progress-heading" role="status">
-                      <strong>
-                        {progress ? modelStatus(progress, copy) : copy.decode}
-                      </strong>
-                      <span>{copy.progressStep(step, stepCount)}</span>
-                    </div>
-                    {progress?.fraction !== undefined && (
-                      <div className="progress-meter">
-                        <progress
-                          max={1}
-                          value={progress.fraction}
-                          aria-label={
-                            progress.phase === "transcribing"
-                              ? copy.transcriptionProgress
-                              : copy.downloadProgress
-                          }
-                        />
-                        <span>
-                          {progress.fraction === 1
-                            ? 100
-                            : Math.min(99, Math.round(progress.fraction * 100))}
-                          %
-                        </span>
-                      </div>
-                    )}
-                    <p className="progress-hint">
-                      {screenAwake ? copy.screenAwake : copy.keepScreenAwake}
-                    </p>
-                  </div>
-                  <button
-                    className="plain-button"
-                    type="button"
-                    onClick={() => {
-                      setExpandedResult(result?.id);
-                      reset();
-                    }}
-                  >
-                    {copy.cancel}
-                  </button>
-                </div>
+                <ProgressPanel
+                  progress={job.status === "running" ? job.progress : undefined}
+                  verify={verify}
+                  screenAwake={screenAwake}
+                  copy={copy}
+                  onCancel={() => {
+                    setExpandedResult(result?.id);
+                    reset();
+                  }}
+                />
               ) : (
                 <h2
                   className={
@@ -558,6 +501,9 @@ export function App() {
                 </p>
               )}
             </section>
+            {busy && !result && (
+              <div className="blank-sheet" aria-hidden="true" />
+            )}
             {result && (
               <div inert={busy && !activeResult}>
                 <TranscriptEditor
