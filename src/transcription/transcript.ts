@@ -131,30 +131,79 @@ export function preserveDraftEdits(
   return output;
 }
 
-function normalize(text: string) {
+export function splitWords(text: string) {
+  return text.split(/\s+/).filter(Boolean);
+}
+
+export function normalize(text: string) {
   return text
     .toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
-export function addAlternatives(turns: Turn[], words: TimedWord[]): Turn[] {
+// The second model's words for each turn, by the time they were spoken.
+function wordsByTurn(turns: Turn[], words: TimedWord[]) {
   let cursor = 0;
   return turns.map((turn, index) => {
-    const start =
-      index > 0
-        ? Math.max(turns[index - 1].end, turn.start - 0.2)
-        : turn.start - 0.2;
-    const end = Math.min(turn.end + 0.2, turns[index + 1]?.start ?? Infinity);
+    const previousEnd = turns[index - 1]?.end ?? -Infinity;
+    const nextStart = turns[index + 1]?.start ?? Infinity;
+    const start = Math.max(previousEnd, turn.start - 0.2);
+    const end = Math.min(turn.end + 0.2, nextStart);
     const selected: string[] = [];
     while (cursor < words.length) {
       const word = words[cursor];
       const middle = (word.start + word.end) / 2;
-      if (middle > end) break;
-      if (middle >= start) selected.push(word.text.trim());
+      // The last word of a turn can trail off into the pause after it.
+      const trailing = word.start < turn.end && middle < nextStart - 0.2;
+      if (middle > end && !trailing) break;
+      if (middle >= start) selected.push(...splitWords(word.text));
       cursor++;
     }
-    const alternative = selected.join(" ").trim();
+    return selected;
+  });
+}
+
+const boundaryWords = 3;
+
+// Consecutive words on which both lists agree, from the start.
+function agreement(a: string[], b: string[]) {
+  const limit = Math.min(boundaryWords, a.length, b.length);
+  let count = 0;
+  while (count < limit && normalize(a[count]) === normalize(b[count])) count++;
+  return count;
+}
+
+// The models can time the same word on different sides of a boundary between
+// turns. Split their words where both sides agree best with the first model.
+function settleBoundary(
+  [turn, next]: Turn[],
+  [heard, heardNext]: string[][],
+): string[][] {
+  const words = [...heard, ...heardNext];
+  const ending = splitWords(turn.text).reverse();
+  const opening = splitWords(next.text);
+  let best = { split: heard.length, score: -1 };
+  for (const shift of [0, -1, 1, -2, 2, -3, 3]) {
+    const split = heard.length + shift;
+    if (split < 0 || split > words.length) continue;
+    const score =
+      agreement(words.slice(0, split).reverse(), ending) +
+      agreement(words.slice(split), opening);
+    if (score > best.score) best = { split, score };
+  }
+  return [words.slice(0, best.split), words.slice(best.split)];
+}
+
+export function addAlternatives(turns: Turn[], words: TimedWord[]): Turn[] {
+  const heard = wordsByTurn(turns, words);
+  for (let i = 0; i + 1 < turns.length; i++)
+    [heard[i], heard[i + 1]] = settleBoundary(
+      [turns[i], turns[i + 1]],
+      [heard[i], heard[i + 1]],
+    );
+  return turns.map((turn, index) => {
+    const alternative = heard[index].join(" ");
     return alternative && normalize(turn.text) !== normalize(alternative)
       ? { ...turn, alternative }
       : turn;

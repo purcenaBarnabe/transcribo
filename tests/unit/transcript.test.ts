@@ -105,6 +105,84 @@ describe("verification and export", () => {
   });
 });
 
+describe("second-model wording at the edges of a turn", () => {
+  const turn = (start: number, end: number, text: string) => ({
+    speaker: 0,
+    start,
+    end,
+    text,
+    overlap: false,
+  });
+  const word = (start: number, end: number, text: string) => ({
+    start,
+    end,
+    text,
+  });
+  const alternatives = (...input: Parameters<typeof addAlternatives>) =>
+    addAlternatives(...input).map(({ alternative }) => alternative);
+
+  it("ignores a shared word timed on the other side of a boundary", () => {
+    expect(
+      alternatives(
+        [turn(33.2, 34.9, "Boa tarde, doutora."), turn(35.2, 36, "O senhor?")],
+        [
+          word(33, 33.4, "Boa"),
+          word(33.4, 34, "tarde,"),
+          word(34, 34.9, "doutora."),
+          word(34.9, 35.1, "O"),
+          word(35.2, 35.7, "senhor?"),
+        ],
+      ),
+    ).toEqual([undefined, undefined]);
+    expect(
+      alternatives(
+        [turn(0, 1, "Carrega caixa? Não,"), turn(1, 2, "não, senhor.")],
+        [
+          word(0, 0.4, "Carrega"),
+          word(0.4, 0.7, "caixa?"),
+          word(1, 1.1, "Não,"),
+          word(1.1, 1.3, "não,"),
+          word(1.3, 1.9, "senhor."),
+        ],
+      ),
+    ).toEqual([undefined, undefined]);
+  });
+
+  it("keeps a real difference next to a boundary", () => {
+    expect(
+      alternatives(
+        [
+          turn(99.6, 102.7, "Fazer um cajeto"),
+          turn(102.7, 104, "e não sabia."),
+        ],
+        [
+          word(99.6, 101.9, "Fazer"),
+          word(101.9, 102.1, "um"),
+          word(102.1, 102.4, "cafeto"),
+          word(102.5, 102.7, "e"),
+          word(102.9, 103.1, "não"),
+          word(103.1, 103.5, "sabia."),
+        ],
+      ),
+    ).toEqual(["Fazer um cafeto", undefined]);
+  });
+
+  it("keeps a last word that trails off into a pause", () => {
+    expect(
+      alternatives(
+        [turn(51, 52.9, "O começo da noite."), turn(55, 56, "Quando?")],
+        [
+          word(51, 51.2, "O"),
+          word(52, 52.5, "começo"),
+          word(52.5, 52.8, "da"),
+          word(52.8, 53.8, "noite."),
+          word(55, 55.8, "Quando?"),
+        ],
+      ),
+    ).toEqual([undefined, undefined]);
+  });
+});
+
 it("preserves draft corrections across speaker splits and labels unedited turns", () => {
   const words = ["Sim.", "Não.", "Depois."].map((text, i) => ({
     text,
