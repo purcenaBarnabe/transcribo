@@ -14,6 +14,13 @@ async function pack(url: string, filename: string) {
   };
 }
 
+// Loud MP3, AAC and Opus recordings decode slightly past full scale. Sherpaw
+// rejects the whole recording when a single sample does.
+function limitPeaks(samples: Float32Array) {
+  for (let i = 0; i < samples.length; i++)
+    samples[i] = Math.max(-1, Math.min(1, samples[i]));
+}
+
 export async function detectSpeakers(
   { samples, speakerCount, verify, fastSpeakers }: TranscriptionRequest,
   update: (progress: Progress) => void,
@@ -34,6 +41,7 @@ export async function detectSpeakers(
   });
   try {
     update({ phase: "speakers" });
+    limitPeaks(samples);
     // Sherpaw transfers the input. Keep a copy only when a second pass needs it.
     return await diarizer.diarize(
       verify ? samples.slice() : samples,
